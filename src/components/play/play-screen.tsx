@@ -23,6 +23,14 @@ import { deckDepthShadow, fitType } from "@/lib/ui/fit-type";
 import { useGameState } from "@/hooks/use-game-state";
 import { useLocale, type TranslateFn } from "@/lib/i18n";
 import { GAMES } from "@/types/game";
+import {
+  supportsTeams,
+  turnSecondsFor,
+  winningTeam,
+  TURN_LENGTH_CHOICES,
+  type TurnLengthChoice,
+} from "@/lib/game/modules/teams";
+import type { TeamsState } from "@/types/session";
 import type { Deck } from "@/types/deck";
 import type { AnyGameModule } from "@/lib/game/modules/types";
 import { DeckCredits } from "@/components/credits/source-credit";
@@ -58,12 +66,16 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
 
   const [showRestartDialog, setShowRestartDialog] = useState(false);
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
+  const [teamsEnabled, setTeamsEnabled] = useState(false);
+  const [turnChoice, setTurnChoice] = useState<TurnLengthChoice>("auto");
   const { locale, t } = useLocale(deck?.language);
 
-  // Restart and Play again return to the start screen with the switch where the
-  // finished game had it (the switch is local state, so a reload would reset it).
+  // Restart and Play again return to the start screen with the switches where the
+  // finished game had them (they are local state, so a reload would reset them).
   const restart = () => {
     setShuffleEnabled(session?.shuffleEnabled ?? false);
+    setTeamsEnabled(Boolean(session?.teams));
+    setTurnChoice(turnChoiceOf(session?.teams));
     handleRestart();
   };
 
@@ -119,7 +131,18 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
         hasSavedSession={hasSavedSession}
         shuffleEnabled={shuffleEnabled}
         onShuffleChange={setShuffleEnabled}
-        onStart={() => startGame(shuffleEnabled)}
+        teamsEnabled={teamsEnabled}
+        onTeamsChange={setTeamsEnabled}
+        turnChoice={turnChoice}
+        onTurnChoiceChange={setTurnChoice}
+        onStart={() =>
+          startGame(
+            shuffleEnabled,
+            teamsEnabled && supportsTeams(deck.gameType)
+              ? { turnSeconds: turnSecondsFor(deck.gameType, turnChoice) }
+              : undefined,
+          )
+        }
         onResume={resumeGame}
         t={t}
       />
@@ -131,6 +154,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
       <CompleteScreen
         deck={deck}
         gameModule={gameModule}
+        teams={session.teams}
         onRestart={restart}
         t={t}
       />
@@ -191,6 +215,14 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
           )}
         </div>
 
+        {session.teams && (
+          <span
+            data-testid="team-chip"
+            className="shrink-0 rounded-full bg-foreground/12 px-2.5 py-1 text-sm leading-none font-bold"
+          >
+            {t("teams.turnOf", { team: t(`teams.name.${session.teams.active}`) })}
+          </span>
+        )}
         <LocaleSwitch deckLanguage={deck.language} className="shrink-0 bg-transparent" />
         <button
           type="button"
@@ -246,6 +278,10 @@ function StartScreen({
   hasSavedSession,
   shuffleEnabled,
   onShuffleChange,
+  teamsEnabled,
+  onTeamsChange,
+  turnChoice,
+  onTurnChoiceChange,
   onStart,
   onResume,
   t,
@@ -254,6 +290,10 @@ function StartScreen({
   hasSavedSession: boolean;
   shuffleEnabled: boolean;
   onShuffleChange: (enabled: boolean) => void;
+  teamsEnabled: boolean;
+  onTeamsChange: (enabled: boolean) => void;
+  turnChoice: TurnLengthChoice;
+  onTurnChoiceChange: (choice: TurnLengthChoice) => void;
   onStart: () => void;
   onResume: () => void;
   t: TranslateFn;
@@ -300,6 +340,45 @@ function StartScreen({
           {t("play.start.shuffle")}
           <Switch checked={shuffleEnabled} onCheckedChange={onShuffleChange} />
         </label>
+
+        {supportsTeams(deck.gameType) && (
+          <>
+            <label className="flex min-h-14 items-center justify-between px-1 text-lg font-bold">
+              {t("teams.switchLabel")}
+              <Switch checked={teamsEnabled} onCheckedChange={onTeamsChange} />
+            </label>
+            {teamsEnabled && (
+              <div className="grid gap-2 px-1">
+                <p id="turn-length-label" className="text-lg font-bold">
+                  {t("teams.turnLength")}
+                </p>
+                <div role="radiogroup" aria-labelledby="turn-length-label" className="grid grid-cols-[1.9fr_1fr_1fr_1fr] gap-2">
+                  {TURN_LENGTH_CHOICES.map((choice) => {
+                    const selected = choice === turnChoice;
+                    return (
+                      <button
+                        key={choice}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => onTurnChoiceChange(choice)}
+                        className={`font-display flex min-h-12 items-center justify-center rounded-xl px-1 text-sm whitespace-nowrap font-extrabold transition-colors ${
+                          selected
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-foreground/12 text-foreground active:bg-foreground/20"
+                        }`}
+                      >
+                        {choice === "auto"
+                          ? t("teams.turnAuto", { seconds: turnSecondsFor(deck.gameType, "auto") })
+                          : t("teams.turnSeconds", { seconds: choice })}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </>
+        )}
 
         {hasSavedSession ? (
           <>
@@ -354,15 +433,18 @@ function blockRepeatedTap(e: React.MouseEvent) {
 function CompleteScreen({
   deck,
   gameModule,
+  teams,
   onRestart,
   t,
 }: {
   deck: Deck;
   gameModule: AnyGameModule;
+  teams?: TeamsState;
   onRestart: () => void;
   t: TranslateFn;
 }) {
   const reduceMotion = useReducedMotion();
+  const winner = teams ? winningTeam(teams.scores) : null;
 
   return (
     <div data-game={deck.gameType} className="on-table feathers pt-safe flex min-h-dvh flex-col overflow-hidden">
@@ -381,9 +463,27 @@ function CompleteScreen({
 
       <div className="flex-1 px-6 pt-8">
         <h1 className="display-type text-[3.75rem] [--type-width:84%]">
-          {t(gameModule.completeTitle ?? "play.complete.deckTitle")}
+          {teams
+            ? winner === null
+              ? t("teams.tie")
+              : t("teams.wins", { team: t(`teams.name.${winner}`) })
+            : t(gameModule.completeTitle ?? "play.complete.deckTitle")}
         </h1>
         <p className="mt-4 text-xl font-bold text-muted-foreground">{deck.name}</p>
+        {teams && (
+          <ol data-testid="scoreboard" className="mt-6 grid gap-2">
+            {([0, 1] as const).map((team) => (
+              <li
+                key={team}
+                className={`font-display text-3xl font-extrabold ${
+                  winner === null || winner === team ? "" : "text-muted-foreground"
+                }`}
+              >
+                {t(`teams.name.${team}`)} — <span className="tabular-nums">{teams.scores[team]}</span>
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
 
       <div className="pb-safe-3 grid gap-2.5 px-4 pt-4">
@@ -399,4 +499,10 @@ function CompleteScreen({
       </div>
     </div>
   );
+}
+
+/** The start-screen choice that reproduces a finished game's turn length. */
+function turnChoiceOf(teams: TeamsState | undefined): TurnLengthChoice {
+  const seconds = teams?.turnSeconds;
+  return seconds === 30 || seconds === 60 || seconds === 90 ? seconds : "auto";
 }

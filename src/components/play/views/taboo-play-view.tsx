@@ -8,19 +8,36 @@ import { allowAction } from "@/lib/ui/tap-guard";
 import { CardDisplay } from "../card-display";
 import { useCardFlight } from "@/hooks/use-card-flight";
 import { CardStage } from "../card-stage";
+import { TurnCover } from "../turn-cover";
 import { TurnTimerBar } from "../turn-timer-bar";
 import { ActionBar, ActionButton, PassButton } from "../action-bar";
 import type { StandardPlayViewProps } from "./standard-play-view";
 
-export function TabooPlayView({ deck, currentCard, dispatch }: StandardPlayViewProps) {
+export function TabooPlayView({ deck, session, currentCard, dispatch }: StandardPlayViewProps) {
   const { t } = useLocale(deck.language);
   const { direction, fly } = useCardFlight();
-  const { phase, secondsLeft, start, reset, beep } = useTurnClock(TABOO_TIMER_SECONDS);
+  const teams = session.teams;
+  const turnSeconds = teams?.turnSeconds ?? TABOO_TIMER_SECONDS;
+  const { phase, secondsLeft, start, reset, beep } = useTurnClock(turnSeconds, {
+    onExpire: teams ? () => dispatch({ type: "endTurn" }) : undefined,
+  });
 
   const active = phase === "running";
   const over = phase === "over";
 
   if (!currentCard) return null;
+
+  // Team play: the card stays hidden until the team whose turn it is taps Start turn.
+  if (teams && !active) {
+    return (
+      <TurnCover
+        team={teams.active}
+        kicker={over ? t("teams.timesUp") : undefined}
+        onStart={start}
+        language={deck.language}
+      />
+    );
+  }
 
   const onPass = () => dispatch({ type: "pass" });
   const onGotIt = () => dispatch({ type: "next" });
@@ -39,7 +56,7 @@ export function TabooPlayView({ deck, currentCard, dispatch }: StandardPlayViewP
         <CardDisplay card={currentCard} language={deck.language} />
       </CardStage>
 
-      <TurnTimerBar secondsLeft={secondsLeft} totalSeconds={TABOO_TIMER_SECONDS} active={active} />
+      <TurnTimerBar secondsLeft={secondsLeft} totalSeconds={turnSeconds} active={active} />
 
       {over ? (
         <ActionBar stacked>

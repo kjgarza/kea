@@ -60,6 +60,20 @@ export const en = {
   "monikers.passPhone": "Pass the phone to the next team.",
   "monikers.startTurn": "Start turn",
 
+  // Teams: two-team play with a turn timer
+  "teams.name.0": "Team A",
+  "teams.name.1": "Team B",
+  "teams.switchLabel": "Play in two teams",
+  "teams.turnLength": "Turn length",
+  "teams.turnAuto": "Auto · {seconds}s",
+  "teams.turnSeconds": "{seconds}s",
+  "teams.turnOf": "{team}'s turn",
+  "teams.timesUp": "Time's up",
+  "teams.passPhone": "Pass the phone to {team}.",
+  "teams.startTurn": "Start turn",
+  "teams.wins": "{team} wins!",
+  "teams.tie": "It's a tie!",
+
   // Language switch
   "locale.switchLabel": "Language: {language}. Switch to {other}",
   "locale.name.en": "English",
