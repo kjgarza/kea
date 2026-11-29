@@ -39,6 +39,7 @@ export function createBaseSession(
     currentCardId: firstCard ?? null,
     isRevealed: false,
     ...(opts.teams ? { teams: createTeams(opts.teams.turnSeconds) } : {}),
+    ...(opts.forehead ? { forehead: { turnSeconds: opts.forehead.turnSeconds } } : {}),
   };
 }
 

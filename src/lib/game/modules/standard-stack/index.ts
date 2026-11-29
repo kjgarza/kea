@@ -48,7 +48,7 @@ export function createStandardStackModule({
   return defineGameModule<StandardSessionState, Card, StandardAction>({
     type,
     createSession: (deck, opts) => createStandardSession(deck, opts),
-    reduce: (session, action) => reduceStandard(session, action, passBehavior),
+    reduce: (session, action, deck) => reduceStandard(session, action, passBehavior, deck),
     isComplete: isStandardComplete,
     progress: standardProgress,
     cardIds: standardCardIds,

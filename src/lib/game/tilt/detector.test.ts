@@ -1,14 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { createTiltDetector, type TiltEvent, type TiltSample } from "./detector";
-import lockOffA from "./fixtures/iphone-lock-off-a.json";
-import lockOn from "./fixtures/iphone-lock-on.json";
-import androidDown from "./fixtures/android-down.json";
+import lockOffAJson from "./fixtures/iphone-lock-off-a.json";
+import lockOnJson from "./fixtures/iphone-lock-on.json";
+import androidDownJson from "./fixtures/android-down.json";
 
 interface Fixture {
   platformSign: 1 | -1;
   segments: [number, string][];
   samples: number[][];
 }
+
+const lockOffA = lockOffAJson as unknown as Fixture;
+const lockOn = lockOnJson as unknown as Fixture;
+const androidDown = androidDownJson as unknown as Fixture;
 
 const labelAt = (fixture: Fixture, t: number) => {
   let label = fixture.segments[0][1];
@@ -60,7 +64,7 @@ const PROMPTED = "DDDDUUUUDUDDUU";
 
 describe("replaying real sensor recordings", () => {
   test("iPhone, rotation lock off: the prompted tilts come out in order with at most one extra", () => {
-    const got = letters(replay(lockOffA as Fixture));
+    const got = letters(replay(lockOffA));
     expect(got.length).toBeLessThanOrEqual(PROMPTED.length + 1);
     expect(editDistance(PROMPTED, got)).toBeLessThanOrEqual(1);
   });
@@ -69,19 +73,19 @@ describe("replaying real sensor recordings", () => {
   // after a "down" overshoots past -25 degrees and reads as an "up" (the probe's
   // Python reference v3 gives the same sequence), so the 14 prompts are not met.
   test("iPhone, rotation lock on: matches the probe's reference replay (not yet 14/14)", () => {
-    expect(letters(replay(lockOn as Fixture))).toBe("DUDUDUUUUUDDU");
+    expect(letters(replay(lockOn))).toBe("DUDUDUUUUUDDU");
   });
 
   test.each([
     ["rotation lock off", lockOffA],
     ["rotation lock on", lockOn],
   ])("iPhone, %s: ten seconds of head movement while talking scores at most once", (_name, fixture) => {
-    const noise = replay(fixture as Fixture).filter((h) => h.label === "noise");
+    const noise = replay(fixture).filter((h) => h.label === "noise");
     expect(noise.length).toBeLessThanOrEqual(1);
   });
 
   test("Android with platform sign -1: the tilts prompted as down read as down", () => {
-    const hits = replay(androidDown as Fixture);
+    const hits = replay(androidDown);
     const inDown = hits.filter((h) => h.label === "down");
     expect(inDown.length).toBeGreaterThan(0);
     expect(inDown.every((h) => h.event === "down")).toBe(true);
@@ -89,7 +93,7 @@ describe("replaying real sensor recordings", () => {
   });
 
   test("Android with the wrong sign would read the same tilts as up", () => {
-    const wrong = { ...(androidDown as Fixture), platformSign: 1 as const };
+    const wrong = { ...androidDown, platformSign: 1 as const };
     const inDown = replay(wrong).filter((h) => h.label === "down");
     expect(inDown.every((h) => h.event === "up")).toBe(true);
   });

@@ -15,6 +15,11 @@ export interface TeamsState {
   turnSeconds: number;
 }
 
+/** Forehead mode (Charades): timed turns played by tilting the phone. Absent = plain play. */
+export interface ForeheadState {
+  turnSeconds: number;
+}
+
 // Base session state shared across all games
 export interface BaseSessionState {
   schemaVersion: number;
@@ -28,6 +33,7 @@ export interface BaseSessionState {
   currentCardId: string | null;
   isRevealed: boolean; // Only meaningful for Trivia
   teams?: TeamsState;
+  forehead?: ForeheadState;
 }
 
 // Monikers-specific session extensions

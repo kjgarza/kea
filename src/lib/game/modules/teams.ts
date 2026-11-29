@@ -33,6 +33,15 @@ export function scorePoint<S extends BaseSessionState>(session: S): S {
   return { ...session, teams: { ...teams, scores } };
 }
 
+/** Add (or take back) points for one team; a score never goes below zero. */
+export function adjustScore<S extends BaseSessionState>(session: S, team: TeamIndex, delta: number): S {
+  const { teams } = session;
+  if (!teams) return session;
+  const scores: [number, number] = [...teams.scores];
+  scores[team] = Math.max(0, scores[team] + delta);
+  return { ...session, teams: { ...teams, scores } };
+}
+
 /** Hand the turn to the other team. */
 export function switchTeam<S extends BaseSessionState>(session: S): S {
   const { teams } = session;

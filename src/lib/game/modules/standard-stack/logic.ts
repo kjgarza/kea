@@ -4,7 +4,8 @@ import type { PassBehavior } from "@/types/game";
 import type { StandardSessionState } from "@/types/session";
 import { countCompletedCards, createBaseSession } from "../stack";
 import type { Progress, StartOptions } from "../types";
-import { scorePoint, switchTeam } from "../teams";
+import type { TeamIndex } from "@/types/session";
+import { adjustScore, scorePoint, switchTeam } from "../teams";
 
 /**
  * Pure logic for the "standard stack" games (Charades, Trivia, Taboo,
@@ -16,8 +17,11 @@ export type StandardAction =
   | { type: "next" }
   | { type: "pass" }
   | { type: "reveal" }
-  // Teams only: the turn is over; the card in hand goes back into the pile.
-  | { type: "endTurn" };
+  // Teams or forehead mode: the turn is over; the card in hand goes back into the pile.
+  | { type: "endTurn" }
+  // Forehead mode: correct a card scored in the turn just played. `team` is the
+  // team that played it (default: the team up).
+  | { type: "amend"; cardId: string; outcome: "gotIt" | "pass"; team?: TeamIndex };
 
 export function createStandardSession(
   deck: Deck,
@@ -96,10 +100,48 @@ export function passStandard(
   return session;
 }
 
+/**
+ * Change how a card from the turn just played was scored. A card that is in
+ * the pile (or in hand) counts as passed; a card that is not counts as got it.
+ * Returns the same object when nothing changes or the card is not in the deck.
+ */
+export function amendStandard(
+  session: StandardSessionState,
+  action: Extract<StandardAction, { type: "amend" }>,
+  passBehavior: PassBehavior,
+  deck?: Deck<Card>
+): StandardSessionState {
+  const { cardId, outcome } = action;
+  if (deck && !deck.cards.some((c) => c.cardId === cardId)) return session;
+  const inPile = standardCardIds(session).includes(cardId);
+  const team = action.team ?? session.teams?.active;
+
+  if (outcome === "pass") {
+    if (inPile) return session;
+    let next: StandardSessionState = {
+      ...session,
+      passedCardIds: [...session.passedCardIds, cardId],
+    };
+    if (next.currentCardId === null) next = nextStandard(next, passBehavior);
+    return team === undefined ? next : adjustScore(next, team, -1);
+  }
+
+  if (!inPile) return session;
+  const without = (ids: string[]) => ids.filter((id) => id !== cardId);
+  let next: StandardSessionState = {
+    ...session,
+    remainingCardIds: without(session.remainingCardIds),
+    passedCardIds: without(session.passedCardIds),
+  };
+  if (session.currentCardId === cardId) next = nextStandard(next, passBehavior);
+  return team === undefined ? next : adjustScore(next, team, 1);
+}
+
 export function reduceStandard(
   session: StandardSessionState,
   action: StandardAction,
-  passBehavior: PassBehavior
+  passBehavior: PassBehavior,
+  deck?: Deck<Card>
 ): StandardSessionState {
   switch (action.type) {
     case "next": {
@@ -110,8 +152,10 @@ export function reduceStandard(
     case "pass":
       return passStandard(session, passBehavior);
     case "endTurn":
-      if (!session.teams) return session;
+      if (!session.teams && !session.forehead) return session;
       return switchTeam(passStandard(session, "recycle"));
+    case "amend":
+      return amendStandard(session, action, passBehavior, deck);
     case "reveal":
       return session.isRevealed ? session : { ...session, isRevealed: true };
   }
