@@ -45,3 +45,5 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # Raw external content and unreviewed drafts from the source importers (#58)
 /decks/sources/
 /decks/drafts/sources/
+
+CLAUDE.local.md
