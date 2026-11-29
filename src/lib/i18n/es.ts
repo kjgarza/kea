@@ -41,6 +41,8 @@ export const es: Messages = {
   "actions.correct": "¡Correcto!",
   "actions.startTimer": "Iniciar tiempo",
   "actions.alert": "¡Palabra tabú!",
+  "actions.nextTurn": "Siguiente turno",
+  "actions.timesUp": "¡Se acabó el tiempo!",
   "monikers.round": "Ronda {round}/3",
   "monikers.hint.1": "Di lo que quieras menos el nombre",
   "monikers.hint.2": "Solo una palabra",

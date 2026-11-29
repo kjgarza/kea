@@ -43,6 +43,8 @@ export const en = {
   "actions.correct": "Correct!",
   "actions.startTimer": "Start timer",
   "actions.alert": "Taboo word said!",
+  "actions.nextTurn": "Start next turn",
+  "actions.timesUp": "Time's up",
   "monikers.round": "Round {round}/3",
   "monikers.hint.1": "Say anything except the name",
   "monikers.hint.2": "Only one word",

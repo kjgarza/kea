@@ -106,13 +106,14 @@ test.describe('tap guard: standard stack', () => {
     await expect(button(page, /got it/i)).toBeVisible();
   });
 
-  test('Taboo: double tap Got it does not start the next card timer', async ({ page }) => {
+  test('Taboo: double tap Got it scores one card and the turn clock keeps running', async ({ page }) => {
     await openAndStart(page, FIXTURES.taboo);
     await tapOnce(page, button(page, /start timer/i));
     await tapTwice(page, button(page, /got it/i));
     await settle(page);
     await expect(card(page, 'Bravo')).toBeVisible();
-    await expect(button(page, /start timer/i)).toBeVisible();
+    await expect(card(page, 'Charlie')).toHaveCount(0);
+    await expect(button(page, /start timer/i)).toHaveCount(0);
   });
 
   test('Charades: a swipe followed by a tap is one action', async ({ page }) => {

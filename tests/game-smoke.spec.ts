@@ -124,17 +124,15 @@ test.describe('game smoke tests', () => {
     await expect(page.getByRole('button', { name: /taboo word said/i })).toBeVisible();
     await gotIt(page);
     await expect(card(page, 'Bravo')).toBeVisible();
-    // Timer resets on card change
-    await expect(page.getByRole('button', { name: /start timer/i })).toBeVisible();
-    await expect(page.getByText('60s')).toBeVisible();
+    // One clock per turn: it keeps running across cards
+    await expect(page.getByRole('button', { name: /start timer/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /taboo word said/i })).toBeVisible();
+    await expect(page.getByText('60s')).toHaveCount(0);
     await pass(page);
     await expect(card(page, 'Charlie')).toBeVisible();
-    await pace(page);
-    await page.getByRole('button', { name: /start timer/i }).click();
+    await expect(page.getByRole('button', { name: /taboo word said/i })).toBeVisible();
     await gotIt(page);
     await expect(card(page, 'Bravo')).toBeVisible();
-    await pace(page);
-    await page.getByRole('button', { name: /start timer/i }).click();
     await gotIt(page);
     await expect(page.getByRole('heading', { name: 'Deck Complete!' })).toBeVisible();
   });

@@ -32,39 +32,54 @@ function useBeep() {
 }
 
 /**
- * Taboo: the 60s timer lives here and resets whenever the card changes.
+ * Taboo: one 60s clock per turn, shared by every card played in that turn.
+ * The turn stores its end time, so a page the phone suspended still shows the
+ * right time on return. Local state only: a reload comes back idle.
  */
+type Turn = { phase: "idle" } | { phase: "running"; endsAt: number } | { phase: "over" };
+
 export function TabooPlayView({ deck, session, currentCard, dispatch }: StandardPlayViewProps) {
   const { t } = useLocale(deck.language);
   const beep = useBeep();
   const { direction, fly } = useCardFlight();
-  const [timer, setTimer] = useState({
-    cardId: session.currentCardId,
-    seconds: TABOO_TIMER_SECONDS,
-    active: false,
-  });
+  const [turn, setTurn] = useState<Turn>({ phase: "idle" });
+  const [now, setNow] = useState(() => Date.now());
 
-  // Reset when the card changes (state adjustment during render, no effect).
-  if (timer.cardId !== session.currentCardId) {
-    setTimer({ cardId: session.currentCardId, seconds: TABOO_TIMER_SECONDS, active: false });
-  }
+  const endsAt = turn.phase === "running" ? turn.endsAt : null;
 
-  const { seconds, active } = timer;
-
-  // Countdown tick
+  // Re-read the clock every tick and when the page comes back to the front.
   useEffect(() => {
-    if (!active) return;
-    if (seconds <= 0) {
-      setTimer((t) => ({ ...t, active: false, seconds: TABOO_TIMER_SECONDS }));
-      beep(400);
-      return;
-    }
-    const id = setInterval(
-      () => setTimer((t) => ({ ...t, seconds: t.seconds - 1 })),
-      1000
-    );
-    return () => clearInterval(id);
-  }, [active, seconds, beep]);
+    if (endsAt === null) return;
+    const tick = () => {
+      const current = Date.now();
+      if (current >= endsAt) {
+        setTurn({ phase: "over" });
+        beep(400);
+      } else {
+        setNow(current);
+      }
+    };
+    const id = setInterval(tick, 250);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [endsAt, beep]);
+
+  const active = turn.phase === "running";
+  const over = turn.phase === "over";
+  const seconds = active
+    ? Math.max(0, Math.min(TABOO_TIMER_SECONDS, Math.ceil((turn.endsAt - now) / 1000)))
+    : over
+      ? 0
+      : TABOO_TIMER_SECONDS;
+
+  const startTurn = () => {
+    const start = Date.now();
+    setNow(start);
+    setTurn({ phase: "running", endsAt: start + TABOO_TIMER_SECONDS * 1000 });
+  };
 
   if (!currentCard) return null;
 
@@ -78,7 +93,7 @@ export function TabooPlayView({ deck, session, currentCard, dispatch }: Standard
         cardKey={currentCard.cardId}
         direction={direction}
         fly={fly}
-        onSwipeLeft={onPass}
+        onSwipeLeft={over ? undefined : onPass}
         onSwipeRight={active ? onGotIt : undefined}
         leftLabel={t("actions.pass")}
         rightLabel={t("actions.gotIt")}
@@ -105,7 +120,23 @@ export function TabooPlayView({ deck, session, currentCard, dispatch }: Standard
         </span>
       </div>
 
-      {active ? (
+      {over ? (
+        <ActionBar stacked>
+          <ActionButton
+            variant="primary"
+            className="h-14 flex-none"
+            onClick={() => setTurn({ phase: "idle" })}
+          >
+            {t("actions.nextTurn")}
+          </ActionButton>
+          <div
+            role="status"
+            className="font-display flex h-16 items-center justify-center rounded-2xl bg-game-deep text-xl font-extrabold text-paper"
+          >
+            {t("actions.timesUp")}
+          </div>
+        </ActionBar>
+      ) : active ? (
         <ActionBar stacked>
           <button
             type="button"
@@ -125,10 +156,7 @@ export function TabooPlayView({ deck, session, currentCard, dispatch }: Standard
       ) : (
         <ActionBar>
           <PassButton onClick={fly(-1, onPass)} language={deck.language} />
-          <ActionButton
-            variant="primary"
-            onClick={() => setTimer((t) => ({ ...t, active: true }))}
-          >
+          <ActionButton variant="primary" onClick={startTurn}>
             {t("actions.startTimer")}
           </ActionButton>
         </ActionBar>
