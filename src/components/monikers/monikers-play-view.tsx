@@ -82,7 +82,14 @@ function MonikersTurn({ deck, session, currentCard, dispatch }: Props) {
       >
         <CardDisplay card={currentCard} language={deck.language} />
       </CardStage>
-      {teams && <TurnTimerBar secondsLeft={secondsLeft} totalSeconds={turnSeconds} active />}
+      {teams && (
+        <TurnTimerBar
+          secondsLeft={secondsLeft}
+          totalSeconds={turnSeconds}
+          active
+          label={t(`teams.name.${teams.active}`)}
+        />
+      )}
       <ActionBar>
         <PassButton onClick={fly(-1, onPass)} language={deck.language} />
         <ActionButton variant="primary" onClick={fly(1, onCorrect)}>

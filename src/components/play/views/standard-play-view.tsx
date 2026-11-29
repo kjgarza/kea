@@ -94,7 +94,7 @@ function TeamStandardPlayView({ deck, session, currentCard, dispatch }: Standard
       >
         <CardDisplay card={currentCard} language={deck.language} />
       </CardStage>
-      <TurnTimerBar secondsLeft={secondsLeft} totalSeconds={turnSeconds} active />
+      <TurnTimerBar secondsLeft={secondsLeft} totalSeconds={turnSeconds} active label={t(`teams.name.${teams.active}`)} />
       <ActionBar>
         <PassButton onClick={fly(-1, onPass)} language={deck.language} />
         <ActionButton variant="primary" onClick={fly(1, onGotIt)}>

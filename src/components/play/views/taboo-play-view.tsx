@@ -56,7 +56,7 @@ export function TabooPlayView({ deck, session, currentCard, dispatch }: Standard
         <CardDisplay card={currentCard} language={deck.language} />
       </CardStage>
 
-      <TurnTimerBar secondsLeft={secondsLeft} totalSeconds={turnSeconds} active={active} />
+      <TurnTimerBar secondsLeft={secondsLeft} totalSeconds={turnSeconds} active={active} label={teams ? t(`teams.name.${teams.active}`) : undefined} />
 
       {over ? (
         <ActionBar stacked>

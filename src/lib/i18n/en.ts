@@ -61,13 +61,12 @@ export const en = {
   "monikers.startTurn": "Start turn",
 
   // Teams: two-team play with a turn timer
-  "teams.name.0": "Team A",
-  "teams.name.1": "Team B",
+  "teams.name.0": "Team\u00a0A",
+  "teams.name.1": "Team\u00a0B",
   "teams.switchLabel": "Play in two teams",
   "teams.turnLength": "Turn length",
   "teams.turnAuto": "Auto · {seconds}s",
   "teams.turnSeconds": "{seconds}s",
-  "teams.turnOf": "{team}'s turn",
   "teams.timesUp": "Time's up",
   "teams.passPhone": "Pass the phone to {team}.",
   "teams.startTurn": "Start turn",

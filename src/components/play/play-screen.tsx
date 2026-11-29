@@ -215,14 +215,6 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
           )}
         </div>
 
-        {session.teams && (
-          <span
-            data-testid="team-chip"
-            className="shrink-0 rounded-full bg-foreground/12 px-2.5 py-1 text-sm leading-none font-bold"
-          >
-            {t("teams.turnOf", { team: t(`teams.name.${session.teams.active}`) })}
-          </span>
-        )}
         <LocaleSwitch deckLanguage={deck.language} className="shrink-0 bg-transparent" />
         <button
           type="button"
@@ -449,29 +441,29 @@ function CompleteScreen({
   return (
     <div data-game={deck.gameType} className="on-table feathers pt-safe flex min-h-dvh flex-col overflow-hidden">
       {/* The played cards, fanned out across the table. */}
-      <div aria-hidden className="relative h-64 shrink-0">
+      <div aria-hidden className={`relative shrink-0 ${teams ? "h-44" : "h-64"}`}>
         {[-2, -1, 0, 1, 2].map((slot) => (
           <motion.div
             key={slot}
-            className="card-back absolute top-14 left-1/2 -ml-16 h-48 w-32 rounded-2xl border-4 border-paper shadow-[0_10px_24px_-8px_rgb(0_0_0/0.6)]"
+            className={`card-back absolute left-1/2 ${teams ? "top-4 -ml-12 h-32 w-24" : "top-14 -ml-16 h-48 w-32"} rounded-2xl border-4 border-paper shadow-[0_10px_24px_-8px_rgb(0_0_0/0.6)]`}
             initial={reduceMotion ? false : { rotate: 0, x: 0, y: 40 }}
-            animate={{ rotate: slot * 13, x: slot * 44, y: Math.abs(slot) * 12 }}
+            animate={{ rotate: slot * 13, x: slot * (teams ? 34 : 44), y: Math.abs(slot) * (teams ? 8 : 12) }}
             transition={{ type: "spring", stiffness: 180, damping: 15, delay: 0.1 }}
           />
         ))}
       </div>
 
-      <div className="flex-1 px-6 pt-8">
-        <h1 className="display-type text-[3.75rem] [--type-width:84%]">
+      <div className={`flex-1 px-6 ${teams ? "pt-4" : "pt-8"}`}>
+        <h1 className={`display-type [--type-width:84%] ${teams ? "text-5xl" : "text-[3.75rem]"}`}>
           {teams
             ? winner === null
               ? t("teams.tie")
               : t("teams.wins", { team: t(`teams.name.${winner}`) })
             : t(gameModule.completeTitle ?? "play.complete.deckTitle")}
         </h1>
-        <p className="mt-4 text-xl font-bold text-muted-foreground">{deck.name}</p>
+        <p className={`text-xl font-bold text-muted-foreground ${teams ? "mt-2" : "mt-4"}`}>{deck.name}</p>
         {teams && (
-          <ol data-testid="scoreboard" className="mt-6 grid gap-2">
+          <ol data-testid="scoreboard" className="mt-4 grid gap-1">
             {([0, 1] as const).map((team) => (
               <li
                 key={team}

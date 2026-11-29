@@ -119,7 +119,7 @@ test.describe('two-team play', () => {
     await startTurn(page);
     await expect(cover(page)).toHaveCount(0);
     await expect(text(page, 'Alpha')).toBeVisible();
-    await expect(chip(page)).toHaveText("Team A's turn");
+    await expect(chip(page)).toHaveText('Team A');
 
     await gotIt(page);
     await expect(text(page, 'Bravo')).toBeVisible();
@@ -131,7 +131,7 @@ test.describe('two-team play', () => {
     await expect(text(page, 'Bravo')).toHaveCount(0);
 
     await startTurn(page);
-    await expect(chip(page)).toHaveText("Team B's turn");
+    await expect(chip(page)).toHaveText('Team B');
     // The card in hand went to the back of the pile, so Team B starts on Charlie.
     await expect(text(page, 'Charlie')).toBeVisible();
     await gotIt(page);
@@ -185,7 +185,7 @@ test.describe('two-team play', () => {
     await expect(text(page, 'Alpha')).toHaveCount(0);
     await startTurn(page);
     await expect(text(page, 'Alpha')).toBeVisible();
-    await expect(chip(page)).toHaveText("Team A's turn");
+    await expect(chip(page)).toHaveText('Team A');
 
     await tap(page, /end turn/i);
     await expect(cover(page)).toContainText('Team B');
@@ -248,7 +248,7 @@ test.describe('two-team play', () => {
     await expect(text(page, 'Bravo')).toHaveCount(0);
 
     await startTurn(page);
-    await expect(chip(page)).toHaveText("Team A's turn");
+    await expect(chip(page)).toHaveText('Team A');
     await gotIt(page);
     await gotIt(page);
     await gotIt(page);
@@ -285,7 +285,7 @@ test.describe('two-team play', () => {
     await expect(cover(page)).toContainText('Equipo A');
     await expect(cover(page)).toContainText('Pasa el teléfono al Equipo A.');
     await tap(page, /^empezar turno$/i);
-    await expect(chip(page)).toHaveText('Turno del Equipo A');
+    await expect(chip(page)).toHaveText('Equipo A');
     await tap(page, /acertada/i);
 
     await page.clock.runFor(90_000);
