@@ -57,6 +57,19 @@ export const es: Messages = {
   "monikers.passPhone": "Pasa el móvil al siguiente equipo.",
   "monikers.startTurn": "Empezar turno",
 
+  // Teams: two-team play with a turn timer
+  "teams.name.0": "Equipo\u00a0A",
+  "teams.name.1": "Equipo\u00a0B",
+  "teams.switchLabel": "Jugar en dos equipos",
+  "teams.turnLength": "Duración del turno",
+  "teams.turnAuto": "Automático · {seconds}s",
+  "teams.turnSeconds": "{seconds}s",
+  "teams.timesUp": "Se acabó el tiempo",
+  "teams.passPhone": "Pasa el teléfono al {team}.",
+  "teams.startTurn": "Empezar turno",
+  "teams.wins": "¡Gana el {team}!",
+  "teams.tie": "¡Empate!",
+
   // Language switch
   "locale.switchLabel": "Idioma: {language}. Cambiar a {other}",
   "locale.name.en": "English",

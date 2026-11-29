@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from "react";
 import type { SessionState } from "@/types/session";
 import type { Deck } from "@/types/deck";
 import type { Card } from "@/types/card";
-import type { AnyGameModule, GameActionBase } from "@/lib/game/modules/types";
+import type { AnyGameModule, GameActionBase, StartOptions } from "@/lib/game/modules/types";
 import { getGameModule } from "@/lib/game/modules/registry";
 import { getCurrentCard } from "@/lib/game/modules/stack";
 import { useDeck } from "./use-deck";
@@ -18,6 +18,8 @@ export interface UseGameStateReturn {
   /** Session once the game has started or resumed, else null. */
   session: SessionState | null;
   currentCard: Card | null;
+  /** The saved session as loaded, even before the player resumes it (start screen only). */
+  savedSession: SessionState | null;
 
   // Status
   isLoading: boolean;
@@ -30,7 +32,7 @@ export interface UseGameStateReturn {
   showResumeCover: boolean;
 
   // Actions
-  startGame: (shuffleEnabled: boolean) => void;
+  startGame: (shuffleEnabled: boolean, teams?: StartOptions["teams"]) => void;
   resumeGame: () => void;
   /** Dismiss the re-entry cover. */
   dismissResumeCover: () => void;
@@ -86,12 +88,12 @@ export function useGameState(deckId: string): UseGameStateReturn {
   }, [hasStarted, isDeckLoading, isSessionLoading, isValidated, hasSavedSession, session, gameModule, enterSession]);
 
   const startGame = useCallback(
-    (shuffleEnabled: boolean) => {
+    (shuffleEnabled: boolean, teams?: StartOptions["teams"]) => {
       if (!deck || !gameModule) return;
       const shuffleSeed = shuffleEnabled
         ? `${Date.now()}-${Math.random()}`
         : undefined;
-      setSession(gameModule.createSession(deck, { shuffleEnabled, shuffleSeed }));
+      setSession(gameModule.createSession(deck, { shuffleEnabled, shuffleSeed, teams }));
       setShowResumeCover(false);
       setHasStarted(true);
     },
@@ -128,6 +130,7 @@ export function useGameState(deckId: string): UseGameStateReturn {
     gameModule,
     session: hasStarted ? session : null,
     currentCard: hasStarted ? currentCard : null,
+    savedSession: session,
 
     isLoading: isDeckLoading || isSessionLoading,
     error,

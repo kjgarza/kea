@@ -8,6 +8,7 @@ import type {
 import { shuffleForRound } from "@/lib/game/shuffle";
 import { countCompletedCards, createBaseSession } from "../stack";
 import type { Progress, StartOptions } from "../types";
+import { scorePoint, switchTeam } from "../teams";
 
 /**
  * Pure logic for Monikers: three rounds over the same cards. Within a round,
@@ -182,11 +183,14 @@ export function reduceMonikers(
     case "pass":
       return passMonikers(session);
     case "correct":
-      return correctMonikers(session);
+      return session.currentCardId ? correctMonikers(scorePoint(session)) : session;
     case "endTurn":
-      return endTurnMonikers(session);
-    case "nextRound":
-      return nextRoundMonikers(session, deck);
+      return switchTeam(endTurnMonikers(session));
+    case "nextRound": {
+      // Finishing a round ends the turn: the other team opens the next one.
+      const next = nextRoundMonikers(session, deck);
+      return next === session ? session : switchTeam(next);
+    }
   }
 }
 

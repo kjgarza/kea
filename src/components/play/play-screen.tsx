@@ -21,8 +21,17 @@ import { ActionButton } from "./action-bar";
 import { allowAction } from "@/lib/ui/tap-guard";
 import { deckDepthShadow, fitType } from "@/lib/ui/fit-type";
 import { useGameState } from "@/hooks/use-game-state";
+import { TurnPauseContext } from "@/hooks/use-turn-clock";
 import { useLocale, type TranslateFn } from "@/lib/i18n";
 import { GAMES } from "@/types/game";
+import {
+  supportsTeams,
+  turnSecondsFor,
+  winningTeam,
+  TURN_LENGTH_CHOICES,
+  type TurnLengthChoice,
+} from "@/lib/game/modules/teams";
+import type { TeamsState } from "@/types/session";
 import type { Deck } from "@/types/deck";
 import type { AnyGameModule } from "@/lib/game/modules/types";
 import { DeckCredits } from "@/components/credits/source-credit";
@@ -43,6 +52,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
     gameModule,
     session,
     currentCard,
+    savedSession,
     isLoading,
     error,
     isNotFound,
@@ -58,12 +68,26 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
 
   const [showRestartDialog, setShowRestartDialog] = useState(false);
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
+  const [teamsEnabled, setTeamsEnabled] = useState(false);
+  const [turnChoice, setTurnChoice] = useState<TurnLengthChoice>("auto");
   const { locale, t } = useLocale(deck?.language);
 
-  // Restart and Play again return to the start screen with the switch where the
-  // finished game had it (the switch is local state, so a reload would reset it).
+  // After a reload the start screen matches the saved game's switches (once, when it loads).
+  const [seeded, setSeeded] = useState(false);
+  if (!seeded && !isLoading) {
+    setSeeded(true);
+    if (savedSession) {
+      setShuffleEnabled(savedSession.shuffleEnabled);
+      setTeamsEnabled(Boolean(savedSession.teams));
+      if (savedSession.teams) setTurnChoice(turnChoiceOf(savedSession.teams));
+    }
+  }
+
+  // Restart and Play again return to the start screen with the switches where the
+  // finished game had them. The turn choice is already in state, so Auto stays Auto.
   const restart = () => {
     setShuffleEnabled(session?.shuffleEnabled ?? false);
+    setTeamsEnabled(Boolean(session?.teams));
     handleRestart();
   };
 
@@ -119,7 +143,18 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
         hasSavedSession={hasSavedSession}
         shuffleEnabled={shuffleEnabled}
         onShuffleChange={setShuffleEnabled}
-        onStart={() => startGame(shuffleEnabled)}
+        teamsEnabled={teamsEnabled}
+        onTeamsChange={setTeamsEnabled}
+        turnChoice={turnChoice}
+        onTurnChoiceChange={setTurnChoice}
+        onStart={() =>
+          startGame(
+            shuffleEnabled,
+            teamsEnabled && supportsTeams(deck.gameType)
+              ? { turnSeconds: turnSecondsFor(deck.gameType, turnChoice) }
+              : undefined,
+          )
+        }
         onResume={resumeGame}
         t={t}
       />
@@ -131,6 +166,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
       <CompleteScreen
         deck={deck}
         gameModule={gameModule}
+        teams={session.teams}
         onRestart={restart}
         t={t}
       />
@@ -208,7 +244,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
         {showResumeCover && gameModule.resumeCover ? (
           <ResumeCover cover={gameModule.resumeCover} onContinue={dismissResumeCover} t={t} />
         ) : (
-          playView
+          <TurnPauseContext.Provider value={showRestartDialog}>{playView}</TurnPauseContext.Provider>
         )}
       </main>
 
@@ -246,6 +282,10 @@ function StartScreen({
   hasSavedSession,
   shuffleEnabled,
   onShuffleChange,
+  teamsEnabled,
+  onTeamsChange,
+  turnChoice,
+  onTurnChoiceChange,
   onStart,
   onResume,
   t,
@@ -254,6 +294,10 @@ function StartScreen({
   hasSavedSession: boolean;
   shuffleEnabled: boolean;
   onShuffleChange: (enabled: boolean) => void;
+  teamsEnabled: boolean;
+  onTeamsChange: (enabled: boolean) => void;
+  turnChoice: TurnLengthChoice;
+  onTurnChoiceChange: (choice: TurnLengthChoice) => void;
   onStart: () => void;
   onResume: () => void;
   t: TranslateFn;
@@ -300,6 +344,55 @@ function StartScreen({
           {t("play.start.shuffle")}
           <Switch checked={shuffleEnabled} onCheckedChange={onShuffleChange} />
         </label>
+
+        {supportsTeams(deck.gameType) && (
+          <>
+            <label className="flex min-h-14 items-center justify-between px-1 text-lg font-bold">
+              {t("teams.switchLabel")}
+              <Switch checked={teamsEnabled} onCheckedChange={onTeamsChange} />
+            </label>
+            {teamsEnabled && (
+              <div className="grid gap-2 px-1">
+                <p id="turn-length-label" className="text-lg font-bold">
+                  {t("teams.turnLength")}
+                </p>
+                <div role="radiogroup" aria-labelledby="turn-length-label" className="grid grid-cols-[1.9fr_1fr_1fr_1fr] gap-2">
+                  {TURN_LENGTH_CHOICES.map((choice, index) => {
+                    const selected = choice === turnChoice;
+                    return (
+                      <button
+                        key={choice}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        tabIndex={selected ? 0 : -1}
+                        onClick={() => onTurnChoiceChange(choice)}
+                        onKeyDown={(e) => {
+                          const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                          if (!step) return;
+                          e.preventDefault();
+                          const count = TURN_LENGTH_CHOICES.length;
+                          const next = (index + step + count) % count;
+                          onTurnChoiceChange(TURN_LENGTH_CHOICES[next]);
+                          (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+                        }}
+                        className={`font-display flex min-h-12 items-center justify-center rounded-xl px-1 text-sm whitespace-nowrap font-extrabold transition-colors ${
+                          selected
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-foreground/12 text-foreground active:bg-foreground/20"
+                        }`}
+                      >
+                        {choice === "auto"
+                          ? t("teams.turnAuto", { seconds: turnSecondsFor(deck.gameType, "auto") })
+                          : t("teams.turnSeconds", { seconds: choice })}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </>
+        )}
 
         {hasSavedSession ? (
           <>
@@ -354,36 +447,58 @@ function blockRepeatedTap(e: React.MouseEvent) {
 function CompleteScreen({
   deck,
   gameModule,
+  teams,
   onRestart,
   t,
 }: {
   deck: Deck;
   gameModule: AnyGameModule;
+  teams?: TeamsState;
   onRestart: () => void;
   t: TranslateFn;
 }) {
   const reduceMotion = useReducedMotion();
+  const winner = teams ? winningTeam(teams.scores) : null;
+
+  let title = t(gameModule.completeTitle ?? "play.complete.deckTitle");
+  if (teams) {
+    title = winner === null ? t("teams.tie") : t("teams.wins", { team: t(`teams.name.${winner}`) });
+  }
 
   return (
     <div data-game={deck.gameType} className="on-table feathers pt-safe flex min-h-dvh flex-col overflow-hidden">
       {/* The played cards, fanned out across the table. */}
-      <div aria-hidden className="relative h-64 shrink-0">
+      <div aria-hidden className={`relative shrink-0 ${teams ? "h-44" : "h-64"}`}>
         {[-2, -1, 0, 1, 2].map((slot) => (
           <motion.div
             key={slot}
-            className="card-back absolute top-14 left-1/2 -ml-16 h-48 w-32 rounded-2xl border-4 border-paper shadow-[0_10px_24px_-8px_rgb(0_0_0/0.6)]"
+            className={`card-back absolute left-1/2 ${teams ? "top-4 -ml-12 h-32 w-24" : "top-14 -ml-16 h-48 w-32"} rounded-2xl border-4 border-paper shadow-[0_10px_24px_-8px_rgb(0_0_0/0.6)]`}
             initial={reduceMotion ? false : { rotate: 0, x: 0, y: 40 }}
-            animate={{ rotate: slot * 13, x: slot * 44, y: Math.abs(slot) * 12 }}
+            animate={{ rotate: slot * 13, x: slot * (teams ? 34 : 44), y: Math.abs(slot) * (teams ? 8 : 12) }}
             transition={{ type: "spring", stiffness: 180, damping: 15, delay: 0.1 }}
           />
         ))}
       </div>
 
-      <div className="flex-1 px-6 pt-8">
-        <h1 className="display-type text-[3.75rem] [--type-width:84%]">
-          {t(gameModule.completeTitle ?? "play.complete.deckTitle")}
+      <div className={`flex-1 px-6 ${teams ? "pt-4" : "pt-8"}`}>
+        <h1 className={`display-type [--type-width:84%] ${teams ? "text-5xl" : "text-[3.75rem]"}`}>
+          {title}
         </h1>
-        <p className="mt-4 text-xl font-bold text-muted-foreground">{deck.name}</p>
+        <p className={`text-xl font-bold text-muted-foreground ${teams ? "mt-2" : "mt-4"}`}>{deck.name}</p>
+        {teams && (
+          <ol data-testid="scoreboard" className="mt-4 grid gap-1">
+            {([0, 1] as const).map((team) => (
+              <li
+                key={team}
+                className={`font-display text-3xl font-extrabold ${
+                  winner === null || winner === team ? "" : "text-muted-foreground"
+                }`}
+              >
+                {t(`teams.name.${team}`)} — <span className="tabular-nums">{teams.scores[team]}</span>
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
 
       <div className="pb-safe-3 grid gap-2.5 px-4 pt-4">
@@ -399,4 +514,10 @@ function CompleteScreen({
       </div>
     </div>
   );
+}
+
+/** The start-screen choice that reproduces a finished game's turn length. */
+function turnChoiceOf(teams: TeamsState | undefined): TurnLengthChoice {
+  const seconds = teams?.turnSeconds;
+  return seconds === 30 || seconds === 60 || seconds === 90 ? seconds : "auto";
 }
