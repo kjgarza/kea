@@ -30,6 +30,8 @@ export interface UseSessionReturn {
   isLoading: boolean;
   /** Validation result if session exists but is invalid */
   validationError: ValidationResult | null;
+  /** True once the held session (if any) has been checked against the loaded deck */
+  isValidated: boolean;
   /** Whether a saved session exists for this deck */
   hasSavedSession: boolean;
   /**
@@ -59,6 +61,9 @@ export function useSession(
   const [validationError, setValidationError] =
     useState<ValidationResult | null>(null);
   const [hasSavedSession, setHasSavedSession] = useState(false);
+  // The deck the current session state was last checked against (null until a
+  // loaded deck has been through the load effect below).
+  const [validatedDeck, setValidatedDeck] = useState<Deck | null>(null);
 
   // Load session on mount
   useEffect(() => {
@@ -75,6 +80,9 @@ export function useSession(
           setSessionState(savedSession);
           setValidationError(null);
         } else {
+          // Stale save: drop it so the start screen has no dead Resume button.
+          clearSession(deckId);
+          setHasSavedSession(false);
           setSessionState(null);
           setValidationError(validation);
         }
@@ -87,6 +95,7 @@ export function useSession(
       setSessionState(null);
     }
 
+    setValidatedDeck(deck);
     setIsLoading(false);
   }, [deckId, deck]);
 
@@ -95,6 +104,8 @@ export function useSession(
     if (deck && session && !validationError) {
       const validation = validateSessionAgainstDeck(session, deck);
       if (!validation.isValid) {
+        clearSession(deck.deckId);
+        setHasSavedSession(false);
         setValidationError(validation);
         setSessionState(null);
       }
@@ -111,7 +122,8 @@ export function useSession(
   const setSession = useCallback((newSession: SessionUpdate) => {
     setSessionState(newSession);
     setValidationError(null);
-    setHasSavedSession(true);
+    // An updater may return null (it ran on a cleared save): don't claim a save then.
+    if (typeof newSession !== "function") setHasSavedSession(true);
   }, []);
 
   const clear = useCallback(() => {
@@ -132,9 +144,10 @@ export function useSession(
         setValidationError(null);
         setHasSavedSession(true);
       } else {
+        clearSession(deckId);
         setSessionState(null);
         setValidationError(validation);
-        setHasSavedSession(true);
+        setHasSavedSession(false);
       }
     } else if (savedSession) {
       setSessionState(savedSession);
@@ -151,7 +164,9 @@ export function useSession(
     session,
     isLoading,
     validationError,
-    hasSavedSession,
+    isValidated: deck !== null && validatedDeck === deck,
+    // A held session is a saved one, however it got here (updaters don't set the flag).
+    hasSavedSession: hasSavedSession || session !== null,
     setSession,
     clear,
     reload,

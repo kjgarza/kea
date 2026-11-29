@@ -7,7 +7,6 @@ import type { Card } from "@/types/card";
 import type { AnyGameModule, GameActionBase } from "@/lib/game/modules/types";
 import { getGameModule } from "@/lib/game/modules/registry";
 import { getCurrentCard } from "@/lib/game/modules/stack";
-import { restartSession } from "@/lib/game/engine";
 import { useDeck } from "./use-deck";
 import { useSession } from "./use-session";
 
@@ -25,11 +24,16 @@ export interface UseGameStateReturn {
   error: Error | null;
   isNotFound: boolean;
   isComplete: boolean;
+  /** An unfinished saved session exists (finished and stale saves don't count). */
   hasSavedSession: boolean;
+  /** Re-entry cover to show before the PlayView (module `resumeCover`). */
+  showResumeCover: boolean;
 
   // Actions
   startGame: (shuffleEnabled: boolean) => void;
   resumeGame: () => void;
+  /** Dismiss the re-entry cover. */
+  dismissResumeCover: () => void;
   /** Send a module-specific action through the module's reducer. */
   dispatch: (action: GameActionBase) => void;
   handleRestart: () => void;
@@ -46,10 +50,13 @@ export function useGameState(deckId: string): UseGameStateReturn {
     session,
     isLoading: isSessionLoading,
     hasSavedSession,
+    isValidated,
     setSession,
+    clear,
   } = useSession(deckId, deck);
 
   const [hasStarted, setHasStarted] = useState(false);
+  const [showResumeCover, setShowResumeCover] = useState(false);
 
   const gameModule = useMemo(
     () => (deck ? getGameModule(deck.gameType) : null),
@@ -60,12 +67,23 @@ export function useGameState(deckId: string): UseGameStateReturn {
   const isComplete =
     session && gameModule ? gameModule.isComplete(session) : false;
 
-  // Auto-resume if we have a saved session
+  // Reopening an unfinished deck resumes silently, with any secret hidden
+  // again. A finished deck stays on the start screen. Only a session already
+  // checked against the loaded deck is resumed, so a stale save is dropped
+  // rather than revived from the previous render's values.
+  const enterSession = useCallback(() => {
+    if (!gameModule) return;
+    const onResume = gameModule.onResume;
+    if (onResume) setSession((prev) => (prev ? onResume(prev) : prev));
+    setShowResumeCover(Boolean(gameModule.resumeCover));
+    setHasStarted(true);
+  }, [gameModule, setSession]);
+
   useEffect(() => {
-    if (!isDeckLoading && !isSessionLoading && hasSavedSession && session) {
-      setHasStarted(true);
-    }
-  }, [isDeckLoading, isSessionLoading, hasSavedSession, session]);
+    if (hasStarted || isDeckLoading || isSessionLoading || !isValidated) return;
+    if (!hasSavedSession || !session || !gameModule || gameModule.isComplete(session)) return;
+    enterSession();
+  }, [hasStarted, isDeckLoading, isSessionLoading, isValidated, hasSavedSession, session, gameModule, enterSession]);
 
   const startGame = useCallback(
     (shuffleEnabled: boolean) => {
@@ -74,14 +92,15 @@ export function useGameState(deckId: string): UseGameStateReturn {
         ? `${Date.now()}-${Math.random()}`
         : undefined;
       setSession(gameModule.createSession(deck, { shuffleEnabled, shuffleSeed }));
+      setShowResumeCover(false);
       setHasStarted(true);
     },
     [deck, gameModule, setSession]
   );
 
   const resumeGame = useCallback(() => {
-    if (session) setHasStarted(true);
-  }, [session]);
+    if (session) enterSession();
+  }, [session, enterSession]);
 
   // Reduce the latest session, not the one captured at render: two async
   // results (e.g. a keeper answer and a theory grade) can land before React
@@ -94,10 +113,15 @@ export function useGameState(deckId: string): UseGameStateReturn {
     [deck, gameModule, setSession]
   );
 
+  const dismissResumeCover = useCallback(() => setShowResumeCover(false), []);
+
+  // Restart and Play again go back to the start screen (shuffle switch, fresh
+  // seed on Start) instead of replaying the same order.
   const handleRestart = useCallback(() => {
-    if (!session || !deck) return;
-    setSession(restartSession(session, deck));
-  }, [session, deck, setSession]);
+    clear();
+    setShowResumeCover(false);
+    setHasStarted(false);
+  }, [clear]);
 
   return {
     deck,
@@ -109,10 +133,12 @@ export function useGameState(deckId: string): UseGameStateReturn {
     error,
     isNotFound,
     isComplete: hasStarted && isComplete,
-    hasSavedSession,
+    hasSavedSession: hasSavedSession && !isComplete,
+    showResumeCover: hasStarted && showResumeCover,
 
     startGame,
     resumeGame,
+    dismissResumeCover,
     dispatch,
     handleRestart,
   };

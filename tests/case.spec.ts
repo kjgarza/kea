@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pace } from './fixtures/pace';
 
 /**
  * Case files (#34, #35): the home grid tile and deck list, and the
@@ -57,6 +58,7 @@ test.describe('case board (375px)', () => {
 
   test('open evidence → unlock → note → reload → accuse → walkthrough + score', async ({ page }) => {
     await page.goto('/play/sample-en-case');
+    await pace(page);
     await page.getByRole('button', { name: /start game/i }).click();
 
     // Cover: content warnings before the briefing (F5); no spoilers.
@@ -66,6 +68,7 @@ test.describe('case board (375px)', () => {
     await expect(cover.getByTestId('case-contents')).toContainText('6 evidence items · 3 questions');
     await expect(page.getByTestId('case-briefing')).toHaveCount(0);
     await expect(page.getByText('Silverline Engraving')).toHaveCount(0);
+    await pace(page);
     await page.getByRole('button', { name: 'Open the case file' }).click();
 
     // Board: briefing rendered from markdown.
@@ -144,6 +147,7 @@ test.describe('case board (375px)', () => {
     await form.getByTestId('case-answer-who').fill('lena');
     await form.getByTestId('case-answer-why').fill('She wanted the new champions engraved on it');
     await form.getByTestId('case-answer-where').fill('At Silverline Engraving!');
+    await pace(page);
     await form.getByRole('button', { name: 'Submit the accusation' }).click();
 
     const review = page.getByTestId('case-review');
@@ -155,6 +159,7 @@ test.describe('case board (375px)', () => {
     await review.getByTestId('case-mark-correct-why').click();
     await expect(review.getByTestId('case-mark-correct-why')).toHaveAttribute('aria-pressed', 'true');
     await expect(reveal).toBeEnabled();
+    await pace(page);
     await reveal.click();
 
     // Walkthrough and team score (F17).
@@ -176,23 +181,28 @@ test.describe('case board (375px)', () => {
       questions: 3,
     });
 
+    await pace(page);
     await page.getByRole('button', { name: 'Finish' }).click();
     await expect(page.getByText('All cases closed!')).toBeVisible();
   });
 
   test('a wrong group mark scores partial points', async ({ page }) => {
     await page.goto('/play/sample-en-case');
+    await pace(page);
     await page.getByRole('button', { name: /start game/i }).click();
+    await pace(page);
     await page.getByRole('button', { name: 'Open the case file' }).click();
     await page.getByTestId('case-accuse-open').click();
     const form = page.getByTestId('case-accusation-sheet');
     await form.getByTestId('case-answer-who').fill('Coach Lena Brandt');
     await form.getByTestId('case-answer-why').fill('revenge');
+    await pace(page);
     await form.getByRole('button', { name: 'Submit the accusation' }).click();
 
     const review = page.getByTestId('case-review');
     await expect(review.getByTestId('case-review-item-where')).toHaveAttribute('data-match', 'blank');
     await review.getByTestId('case-mark-incorrect-why').click();
+    await pace(page);
     await page.getByRole('button', { name: 'Reveal the walkthrough' }).click();
 
     const closed = page.getByTestId('case-closed');

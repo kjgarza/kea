@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pace } from './fixtures/pace';
 import sampleDeck from '../public/decks/sample-en-situation.json';
 
 /**
@@ -15,6 +16,7 @@ const SECRETS_1 = [
 
 async function startDeck(page: Page) {
   await page.goto('/play/sample-en-situation');
+  await pace(page);
   await page.getByRole('button', { name: /start game/i }).click();
   await expect(page.getByTestId('situation-picker')).toBeVisible();
 }
@@ -56,6 +58,7 @@ test.describe('situation puzzles', () => {
 
   test('the Spanish classic deck plays in Spanish with the same puzzle ids', async ({ page }) => {
     await page.goto('/play/classic-es-situation');
+    await pace(page);
     await page.getByRole('button', { name: 'Empezar partida' }).click();
     await expect(page.getByRole('heading', { name: 'Elige un enigma' })).toBeVisible();
     await expect(page.getByTestId('situation-pick-cl-001')).toContainText('Apagón');
@@ -64,11 +67,13 @@ test.describe('situation puzzles', () => {
 
   test('the YAML-imported sample pack (#27) is playable', async ({ page }) => {
     await page.goto('/play/kitchen-table-en-situation');
+    await pace(page);
     await page.getByRole('button', { name: /start game/i }).click();
     await page.getByTestId('situation-pick-wet-letter').click();
     await expect(page.getByTestId('situation-setup-text')).toContainText(
       'Maria receives a letter'
     );
+    await pace(page);
     await page.getByRole('button', { name: 'Keeper: show solution' }).click();
     await page.getByRole('button', { name: "I'm the keeper, show it" }).click();
     await expect(page.getByRole('checkbox', { name: /ink that only appears when wet/ })).toBeVisible();
@@ -101,12 +106,14 @@ test.describe('situation human keeper (375px)', () => {
     await expectNoHorizontalScroll(page);
 
     // The reveal needs confirming; cancelling keeps it hidden.
+    await pace(page);
     await page.getByRole('button', { name: 'Keeper: show solution' }).click();
     await expect(page.getByRole('dialog')).toContainText('Show the solution?');
     await expectNotInDom(page, SECRETS_1);
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expectNotInDom(page, SECRETS_1);
 
+    await pace(page);
     await page.getByRole('button', { name: 'Keeper: show solution' }).click();
     await page.getByRole('button', { name: "I'm the keeper, show it" }).click();
 
@@ -136,6 +143,7 @@ test.describe('situation human keeper (375px)', () => {
     const box = await solved.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.y + box!.height).toBeLessThanOrEqual(667);
+    await pace(page);
     await solved.click();
 
     const end = page.getByTestId('situation-end');
@@ -147,10 +155,12 @@ test.describe('situation human keeper (375px)', () => {
     await expect(page.getByTestId('situation-timer')).toHaveText(/^\d+:\d\d$/);
 
     // Next puzzle moves along the stack; puzzle 2 has a warning first.
+    await pace(page);
     await page.getByRole('button', { name: 'Next puzzle' }).click();
     await expect(page.getByTestId('situation-warning-screen')).toBeVisible();
     await expect(page.getByTestId('situation-content-warnings')).toContainText('animal in danger');
     await expect(page.getByTestId('situation-setup')).toHaveCount(0);
+    await pace(page);
     await page.getByRole('button', { name: 'Show the setup' }).click();
     await expect(page.getByTestId('situation-setup-text')).toContainText('smashes the window');
   });
@@ -158,6 +168,7 @@ test.describe('situation human keeper (375px)', () => {
   test('resumes mid-puzzle after a reload', async ({ page }) => {
     await startDeck(page);
     await page.getByTestId('situation-pick-sit-001').click();
+    await pace(page);
     await page.getByRole('button', { name: 'Keeper: show solution' }).click();
     await page.getByRole('button', { name: "I'm the keeper, show it" }).click();
     await page.getByRole('button', { name: '+1 question' }).click();
@@ -166,6 +177,11 @@ test.describe('situation human keeper (375px)', () => {
 
     await page.reload();
 
+    // Re-entry hides the solution again; the keeper confirms to see it.
+    await expect(page.getByTestId('situation-solution')).toHaveCount(0);
+    await pace(page);
+    await page.getByRole('button', { name: 'Keeper: show solution' }).click();
+    await page.getByRole('button', { name: "I'm the keeper, show it" }).click();
     await expect(page.getByTestId('situation-solution')).toContainText(SOLUTION_1);
     await expect(page.getByTestId('situation-question-count')).toHaveText('1');
     await expect(
@@ -173,6 +189,7 @@ test.describe('situation human keeper (375px)', () => {
     ).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('situation-hints')).toContainText('Anna never meant to get on the bus.');
 
+    await pace(page);
     await page.getByRole('button', { name: 'Give up' }).click();
     await expect(page.getByRole('heading', { name: "Here's what happened" })).toBeVisible();
   });
@@ -182,10 +199,12 @@ test.describe('situation human keeper (375px)', () => {
       route.fulfill({ json: { ...sampleDeck, language: 'es' } })
     );
     await page.goto('/play/sample-en-situation');
+    await pace(page);
     await page.getByRole('button', { name: /^empezar partida$/i }).click();
     await expect(page.getByRole('heading', { name: 'Elige un enigma' })).toBeVisible();
     await page.getByTestId('situation-pick-sit-002').click();
     await expect(page.getByRole('heading', { name: 'Advertencia de contenido' })).toBeVisible();
+    await pace(page);
     await page.getByRole('button', { name: 'Mostrar la situación' }).click();
     await expect(page.getByRole('button', { name: 'Narrador: ver solución' })).toBeVisible();
   });

@@ -71,11 +71,16 @@ export interface GameModule<
 
   createSession(deck: Deck<C>, opts: StartOptions): S;
   /**
-   * Optional: start over from `session`, keeping per-game preferences (e.g.
-   * the situation keeper mode). Default: `createSession` with the same
-   * shuffle settings.
+   * Optional: called when an unfinished saved session is reopened (reload,
+   * deck list, deep link). Return the session with any secret hidden again
+   * (e.g. the situation solution), keeping the rest of the progress.
    */
-  restart?(session: S, deck: Deck<C>): S;
+  onResume?(session: S): S;
+  /**
+   * Optional: i18n keys for a cover screen shown on re-entry, before the
+   * PlayView, for games whose card holds a secret (e.g. the Just One word).
+   */
+  resumeCover?: { title: PlainMessageKey; body: PlainMessageKey; action: PlainMessageKey };
   reduce(session: S, action: A, deck: Deck<C>): S;
   isComplete(session: S): boolean;
   progress(session: S, deck: Deck<C>): Progress;

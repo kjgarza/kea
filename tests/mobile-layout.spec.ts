@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pace } from './fixtures/pace';
 
 /**
  * The phone is the only surface. These pin what the design promises there:
@@ -13,6 +14,7 @@ const PHONES = [
 
 async function start(page: Page, deckId: string) {
   await page.goto(`/play/${deckId}`);
+  await pace(page);
   await page.getByRole('button', { name: /^start game$/i }).click();
 }
 
@@ -84,6 +86,7 @@ test.describe('card type', () => {
 });
 
 async function swipeCard(page: Page, text: string, dx: number) {
+    await pace(page);
     const box = (await page.getByText(text, { exact: true }).boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
@@ -132,6 +135,7 @@ test.describe('taboo swiping', () => {
     await page.waitForTimeout(400);
     await expect(page.getByText('1 of 2')).toBeVisible();
 
+    await pace(page);
     await page.getByRole('button', { name: /start timer/i }).click();
     await swipeCard(page, 'Alpha', 170);
     await expect(page.getByText('2 of 2')).toBeVisible();
@@ -217,6 +221,7 @@ test.describe('swiping', () => {
   test('left passes the card, which comes back', async ({ page }) => {
     await swipe(page, -170);
     await expect(page.getByText('Bravo', { exact: true })).toBeVisible();
+    await pace(page);
     await page.getByRole('button', { name: /got it/i }).click();
     await expect(page.getByText('Alpha', { exact: true })).toBeVisible();
   });

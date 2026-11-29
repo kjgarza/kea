@@ -10,6 +10,7 @@ import {
   type PanInfo,
 } from "framer-motion";
 import type { useCardFlight } from "@/hooks/use-card-flight";
+import { allowAction } from "@/lib/ui/tap-guard";
 import { SWIPE_LABEL_DISTANCE, swipeOutcome, type SwipeDirection } from "@/lib/ui/swipe";
 
 interface Props {
@@ -88,8 +89,8 @@ function FlyingCard({
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const outcome = swipeOutcome(info.offset.x, info.velocity.x);
-    if (outcome === 1 && onSwipeRight) fly(1, onSwipeRight)();
-    else if (outcome === -1 && onSwipeLeft) fly(-1, onSwipeLeft)();
+    const action = outcome === 1 ? onSwipeRight : outcome === -1 ? onSwipeLeft : undefined;
+    if (outcome && action && allowAction()) fly(outcome, action)();
   };
 
   return (

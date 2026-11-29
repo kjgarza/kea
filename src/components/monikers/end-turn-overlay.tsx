@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/i18n";
+import { guarded } from "@/lib/ui/tap-guard";
 
 interface EndTurnOverlayProps {
   onContinue: () => void;
@@ -24,7 +25,7 @@ export function EndTurnOverlay({ onContinue, cardsRemaining, language }: EndTurn
         <p className="mt-1 text-xl font-bold">{t("monikers.passPhone")}</p>
       </div>
       <div className="pb-safe-5 px-4">
-        <Button size="lg" className="h-16 w-full bg-ink text-xl text-paper" onClick={onContinue}>
+        <Button size="lg" className="h-16 w-full bg-ink text-xl text-paper" onClick={guarded(onContinue)}>
           {t("monikers.startTurn")}
         </Button>
       </div>

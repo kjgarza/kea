@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pace } from './fixtures/pace';
 
 /**
  * Content sources (#58): the fixture decks built by the source pipeline
@@ -20,14 +21,17 @@ test.describe('content credits (375px)', () => {
     );
     await expect(credits.getByTestId('deck-credits-attribution')).toContainText('Puzzling Stack Exchange');
 
+    await pace(page);
     await page.getByRole('button', { name: /start game/i }).click();
     await page.getByTestId('situation-pick-puzzling-1001').click();
     await expect(page.getByTestId('situation-setup-text')).toContainText('Mara climbed her tower');
     // The credit sits with the solution, never on the setup screen.
     await expect(page.getByTestId('source-credit')).toHaveCount(0);
 
+    await pace(page);
     await page.getByRole('button', { name: 'Keeper: show solution' }).click();
     await page.getByRole('button', { name: "I'm the keeper, show it" }).click();
+    await pace(page);
     await page.getByRole('button', { name: 'Solved' }).click();
 
     const end = page.getByTestId('situation-end');
@@ -51,8 +55,10 @@ test.describe('content credits (375px)', () => {
       'Adapted from “The Brass Key” by Kea test fixture (CC0 1.0).'
     );
 
+    await pace(page);
     await page.getByRole('button', { name: /start game/i }).click();
     await expect(page.getByTestId('case-cover').getByTestId('case-card')).toContainText('The Brass Key');
+    await pace(page);
     await page.getByRole('button', { name: 'Open the case file' }).click();
 
     await page.getByTestId('case-accuse-open').click();
@@ -60,7 +66,9 @@ test.describe('content credits (375px)', () => {
     await form.getByTestId('case-answer-who').fill('Mrs Pell');
     await form.getByTestId('case-answer-how').fill('through the transom');
     await form.getByTestId('case-answer-when').fill('11:40');
+    await pace(page);
     await form.getByRole('button', { name: 'Submit the accusation' }).click();
+    await pace(page);
     await page.getByRole('button', { name: 'Reveal the walkthrough' }).click();
 
     const closed = page.getByTestId('case-closed');

@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { GameMark } from "@/components/game/game-mark";
 import { LocaleSwitch } from "@/components/i18n/locale-switch";
 import { ActionButton } from "./action-bar";
+import { allowAction } from "@/lib/ui/tap-guard";
 import { deckDepthShadow, fitType } from "@/lib/ui/fit-type";
 import { useGameState } from "@/hooks/use-game-state";
 import { useLocale, type TranslateFn } from "@/lib/i18n";
@@ -47,8 +48,10 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
     isNotFound,
     isComplete,
     hasSavedSession,
+    showResumeCover,
     startGame,
     resumeGame,
+    dismissResumeCover,
     dispatch,
     handleRestart,
   } = useGameState(deckId);
@@ -56,6 +59,13 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
   const [showRestartDialog, setShowRestartDialog] = useState(false);
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const { locale, t } = useLocale(deck?.language);
+
+  // Restart and Play again return to the start screen with the switch where the
+  // finished game had it (the switch is local state, so a reload would reset it).
+  const restart = () => {
+    setShuffleEnabled(session?.shuffleEnabled ?? false);
+    handleRestart();
+  };
 
   // Keep <html lang> in step with the UI language while on this screen.
   useEffect(() => {
@@ -121,7 +131,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
       <CompleteScreen
         deck={deck}
         gameModule={gameModule}
-        onRestart={handleRestart}
+        onRestart={restart}
         t={t}
       />
     );
@@ -194,7 +204,13 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
       </header>
 
       {/* Game body */}
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col">{playView}</main>
+      <main className="relative z-10 flex min-h-0 flex-1 flex-col">
+        {showResumeCover && gameModule.resumeCover ? (
+          <ResumeCover cover={gameModule.resumeCover} onContinue={dismissResumeCover} t={t} />
+        ) : (
+          playView
+        )}
+      </main>
 
       {/* Restart Confirmation Dialog */}
       <Dialog open={showRestartDialog} onOpenChange={setShowRestartDialog}>
@@ -211,7 +227,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
               variant="destructive"
               size="lg"
               onClick={() => {
-                handleRestart();
+                restart();
                 setShowRestartDialog(false);
               }}
             >
@@ -304,6 +320,36 @@ function StartScreen({
   );
 }
 
+// Re-entry cover: hides the card's secret until the right people are looking.
+function ResumeCover({
+  cover,
+  onContinue,
+  t,
+}: {
+  cover: NonNullable<AnyGameModule["resumeCover"]>;
+  onContinue: () => void;
+  t: TranslateFn;
+}) {
+  return (
+    <div data-testid="resume-cover" className="flex flex-1 flex-col justify-between px-5 pt-10">
+      <div>
+        <h1 className="display-type text-[3rem] [--type-width:84%]">{t(cover.title)}</h1>
+        <p className="mt-4 text-xl font-bold">{t(cover.body)}</p>
+      </div>
+      <div className="pb-safe-3 pt-4">
+        <ActionButton variant="primary" className="w-full" onClick={onContinue}>
+          {t(cover.action)}
+        </ActionButton>
+      </div>
+    </div>
+  );
+}
+
+// A tap that lands here right after the last card is the same tap, not a choice.
+function blockRepeatedTap(e: React.MouseEvent) {
+  if (!allowAction()) e.preventDefault();
+}
+
 // Complete Screen Component
 function CompleteScreen({
   deck,
@@ -345,10 +391,10 @@ function CompleteScreen({
           {t("play.complete.playAgain")}
         </ActionButton>
         <Button variant="secondary" size="lg" asChild>
-          <Link href={`/game/${deck.gameType}`}>{t("common.chooseDifferentDeck")}</Link>
+          <Link href={`/game/${deck.gameType}`} onClick={blockRepeatedTap}>{t("common.chooseDifferentDeck")}</Link>
         </Button>
         <Button variant="ghost" asChild>
-          <Link href="/">{t("common.backToHome")}</Link>
+          <Link href="/" onClick={blockRepeatedTap}>{t("common.backToHome")}</Link>
         </Button>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pace } from './fixtures/pace';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -11,6 +12,7 @@ test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 
 async function startDeck(page: Page) {
   await page.goto('/play/sample-en-situation');
+  await pace(page);
   await page.getByRole('button', { name: /start game/i }).click();
   await expect(page.getByTestId('situation-picker')).toBeVisible();
 }
@@ -18,9 +20,11 @@ async function startDeck(page: Page) {
 /** Play sit-001 in human-keeper mode and give up after one question. */
 async function finishFirstPuzzle(page: Page) {
   await page.getByTestId('situation-pick-sit-001').click();
+  await pace(page);
   await page.getByRole('button', { name: 'Keeper: show solution' }).click();
   await page.getByRole('button', { name: "I'm the keeper, show it" }).click();
   await page.getByRole('button', { name: '+1 question' }).click();
+  await pace(page);
   await page.getByRole('button', { name: 'Give up' }).click();
   await expect(page.getByTestId('situation-end')).toBeVisible();
 }
@@ -28,6 +32,9 @@ async function finishFirstPuzzle(page: Page) {
 async function restartDeck(page: Page) {
   await page.getByRole('button', { name: 'Restart', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Restart' }).click();
+  // Restart lands on the start screen.
+  await pace(page);
+  await page.getByRole('button', { name: /start game/i }).click();
   await expect(page.getByTestId('situation-picker')).toBeVisible();
 }
 
@@ -145,6 +152,7 @@ test.describe('play history (#28)', () => {
     await finishFirstPuzzle(page);
     await restartDeck(page);
 
+    await pace(page);
     await page.getByRole('button', { name: 'Random puzzle' }).click();
     const dialog = page.getByTestId('random-pick-dialog');
     // Defaults: unplayed only. sit-001 is played; sit-002/003 have warnings.
