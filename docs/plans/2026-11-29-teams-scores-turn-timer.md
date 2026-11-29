@@ -36,7 +36,7 @@ Further calls made to keep it small:
 - [x] M1 Logic + unit tests (types, reducers, scoring, team switch)
 - [x] M2 Turn clock hook + cover + bar; Taboo view uses the hook (existing Taboo spec stays green)
 - [x] M3 Start-screen options, team-mode views for the three games, header chip, scoreboard, en/es strings
-- [ ] M4 Playwright spec `tests/teams.spec.ts`; full local gate; screenshots at 375/390
+- [x] M4 Playwright spec `tests/teams.spec.ts`; full local gate; screenshots at 375/390
 - [ ] M5 simplify, review, PR, CI green
 
 Gate: `bun run lint && bunx tsc --noEmit && bun run test:unit && bunx playwright test --project=chromium`.
