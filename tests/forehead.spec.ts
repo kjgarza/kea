@@ -117,10 +117,6 @@ const tiltDown = async (page: Page) => {
   await tilt(page, 'down');
   await settle(page);
 };
-const tiltUp = async (page: Page) => {
-  await tilt(page, 'up');
-  await settle(page);
-};
 
 const btn = (page: Page, name: RegExp) => page.getByRole('button', { name });
 const tap = async (page: Page, name: RegExp) => {
@@ -298,8 +294,6 @@ test.describe('forehead mode', () => {
     await expect
       .poll(async () => (await frame(page).boundingBox())?.width ?? 0, { timeout: 3000 })
       .toBeLessThanOrEqual(390);
-    const card = await page.getByText('Alpha', { exact: true }).boundingBox();
-    expect(card).not.toBeNull();
     await expect(text(page, 'Alpha')).toBeVisible();
 
     // And back.
