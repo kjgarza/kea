@@ -52,6 +52,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
     gameModule,
     session,
     currentCard,
+    savedSession,
     isLoading,
     error,
     isNotFound,
@@ -71,12 +72,22 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
   const [turnChoice, setTurnChoice] = useState<TurnLengthChoice>("auto");
   const { locale, t } = useLocale(deck?.language);
 
+  // After a reload the start screen matches the saved game's switches (once, when it loads).
+  const [seeded, setSeeded] = useState(false);
+  if (!seeded && !isLoading) {
+    setSeeded(true);
+    if (savedSession) {
+      setShuffleEnabled(savedSession.shuffleEnabled);
+      setTeamsEnabled(Boolean(savedSession.teams));
+      if (savedSession.teams) setTurnChoice(turnChoiceOf(savedSession.teams));
+    }
+  }
+
   // Restart and Play again return to the start screen with the switches where the
-  // finished game had them (they are local state, so a reload would reset them).
+  // finished game had them. The turn choice is already in state, so Auto stays Auto.
   const restart = () => {
     setShuffleEnabled(session?.shuffleEnabled ?? false);
     setTeamsEnabled(Boolean(session?.teams));
-    setTurnChoice(turnChoiceOf(session?.teams));
     handleRestart();
   };
 
@@ -346,7 +357,7 @@ function StartScreen({
                   {t("teams.turnLength")}
                 </p>
                 <div role="radiogroup" aria-labelledby="turn-length-label" className="grid grid-cols-[1.9fr_1fr_1fr_1fr] gap-2">
-                  {TURN_LENGTH_CHOICES.map((choice) => {
+                  {TURN_LENGTH_CHOICES.map((choice, index) => {
                     const selected = choice === turnChoice;
                     return (
                       <button
@@ -354,7 +365,17 @@ function StartScreen({
                         type="button"
                         role="radio"
                         aria-checked={selected}
+                        tabIndex={selected ? 0 : -1}
                         onClick={() => onTurnChoiceChange(choice)}
+                        onKeyDown={(e) => {
+                          const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                          if (!step) return;
+                          e.preventDefault();
+                          const count = TURN_LENGTH_CHOICES.length;
+                          const next = (index + step + count) % count;
+                          onTurnChoiceChange(TURN_LENGTH_CHOICES[next]);
+                          (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+                        }}
                         className={`font-display flex min-h-12 items-center justify-center rounded-xl px-1 text-sm whitespace-nowrap font-extrabold transition-colors ${
                           selected
                             ? "bg-primary text-primary-foreground"

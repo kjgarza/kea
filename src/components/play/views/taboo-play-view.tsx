@@ -1,7 +1,7 @@
 "use client";
 
 import { BellRing } from "lucide-react";
-import { TABOO_TIMER_SECONDS } from "@/lib/game/constants";
+import { turnSecondsFor } from "@/lib/game/modules/teams";
 import { useLocale } from "@/lib/i18n";
 import { useTurnClock } from "@/hooks/use-turn-clock";
 import { allowAction } from "@/lib/ui/tap-guard";
@@ -17,7 +17,7 @@ export function TabooPlayView({ deck, session, currentCard, dispatch }: Standard
   const { t } = useLocale(deck.language);
   const { direction, fly } = useCardFlight();
   const teams = session.teams;
-  const turnSeconds = teams?.turnSeconds ?? TABOO_TIMER_SECONDS;
+  const turnSeconds = teams?.turnSeconds ?? turnSecondsFor("taboo", "auto");
   const { phase, secondsLeft, start, reset, beep } = useTurnClock(turnSeconds, {
     onExpire: teams ? () => dispatch({ type: "endTurn" }) : undefined,
   });

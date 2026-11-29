@@ -302,6 +302,35 @@ test.describe('two-team play', () => {
     await expect(cover(page)).toContainText('Team B');
   });
 
+  test('Play again keeps Auto selected, and the turn length picker works from the keyboard', async ({ page }) => {
+    await open(page, charades('animals-en-charades', ['Alpha', 'Bravo']));
+    await teamSwitch(page).click();
+    const auto = turnLength(page).getByRole('radio', { name: 'Auto · 90s' });
+    await expect(auto).toBeChecked();
+
+    // Roving tabindex: only the selected option is a tab stop; arrows move and select, wrapping.
+    await expect(auto).toHaveAttribute('tabindex', '0');
+    await expect(turnLength(page).getByRole('radio', { name: '30s' })).toHaveAttribute('tabindex', '-1');
+    await auto.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(turnLength(page).getByRole('radio', { name: '30s' })).toBeChecked();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(turnLength(page).getByRole('radio', { name: '90s', exact: true })).toBeChecked();
+    await page.keyboard.press('ArrowRight');
+    await expect(auto).toBeChecked();
+
+    await start(page);
+    await startTurn(page);
+    await gotIt(page);
+    await gotIt(page);
+    await tap(page, /play again/i);
+
+    await expect(btn(page, /^start game$/i)).toBeVisible();
+    await expect(teamSwitch(page)).toBeChecked();
+    await expect(turnLength(page).getByRole('radio', { name: 'Auto · 90s' })).toBeChecked();
+  });
+
   test('a Spanish deck plays in Spanish: Equipo A, Equipo B, scoreboard heading', async ({ page }) => {
     await open(page, charades('animals-es-charades', ['Alfa', 'Bravo', 'Charlie'], 'es'));
     await teamSwitch(page, /dos equipos/i).click();

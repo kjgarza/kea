@@ -18,6 +18,8 @@ export interface UseGameStateReturn {
   /** Session once the game has started or resumed, else null. */
   session: SessionState | null;
   currentCard: Card | null;
+  /** The saved session as loaded, even before the player resumes it (start screen only). */
+  savedSession: SessionState | null;
 
   // Status
   isLoading: boolean;
@@ -128,6 +130,7 @@ export function useGameState(deckId: string): UseGameStateReturn {
     gameModule,
     session: hasStarted ? session : null,
     currentCard: hasStarted ? currentCard : null,
+    savedSession: session,
 
     isLoading: isDeckLoading || isSessionLoading,
     error,
