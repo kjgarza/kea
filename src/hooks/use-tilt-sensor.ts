@@ -19,10 +19,12 @@ import {
 export const NO_READINGS_MS = 1000;
 /** Calibration uses the readings from the last stretch of the countdown, once the phone is in place. */
 export const CALIBRATION_WINDOW_MS = 2000;
+/** Fewer readings than this in the calibration window and the resting angle can't be trusted. */
+export const MIN_CALIBRATION_SAMPLES = 30;
 
 /**
  * - idle: not listening
- * - starting: waiting for motion access or the first reading
+ * - starting: waiting for motion access or the first reading (the view waits here; no countdown yet)
  * - listening: readings are arriving
  * - fallback: no motion access, no sensor or no readings; play with buttons
  */
@@ -78,10 +80,12 @@ export function useTiltSensor({ onTilt }: TiltSensorOptions) {
 
   const acquireWakeLock = useCallback(async () => {
     wantWakeLock.current = true;
+    const mine = generation.current;
     try {
       if (!navigator.wakeLock || wakeLockRef.current || document.visibilityState !== "visible") return;
       const lock = await navigator.wakeLock.request("screen");
-      if (!wantWakeLock.current) {
+      // A request that resolves after stop() (or after a newer begin()) must not keep the screen on.
+      if (!wantWakeLock.current || generation.current !== mine) {
         void lock.release().catch(() => {});
         return;
       }
@@ -110,13 +114,13 @@ export function useTiltSensor({ onTilt }: TiltSensorOptions) {
     setStatus("idle");
   }, [unsubscribe, releaseWakeLock]);
 
+  // The screen still has to stay on while the group taps the buttons, so the wake lock is kept.
   const toFallback = useCallback(() => {
     unsubscribe();
-    releaseWakeLock();
     detectorRef.current = null;
     calibratingRef.current = null;
     setStatus("fallback");
-  }, [unsubscribe, releaseWakeLock]);
+  }, [unsubscribe]);
 
   const subscribe = useCallback(() => {
     const sign = signRef.current;
@@ -184,15 +188,23 @@ export function useTiltSensor({ onTilt }: TiltSensorOptions) {
     calibratingRef.current = [];
   }, []);
 
-  /** Set the resting angle from the end of the countdown and start scoring tilts. */
-  const finishCalibration = useCallback(() => {
+  /**
+   * Set the resting angle from the end of the countdown and start scoring tilts.
+   * Returns false (and scores nothing) when too few readings arrived to trust it.
+   */
+  const finishCalibration = useCallback((): boolean => {
     const samples = calibratingRef.current ?? [];
     calibratingRef.current = null;
     const last = samples[samples.length - 1];
     const recent = last ? samples.filter((s) => s.t >= last.t - CALIBRATION_WINDOW_MS) : [];
     const detector = createTiltDetector(signRef.current);
+    if (recent.length < MIN_CALIBRATION_SAMPLES) {
+      detectorRef.current = null;
+      return false;
+    }
     detector.calibrate(recent);
     detectorRef.current = detector.restAngle === null ? null : detector;
+    return detectorRef.current !== null;
   }, []);
 
   // Coming back to the page re-takes the wake lock the browser dropped.
@@ -207,5 +219,5 @@ export function useTiltSensor({ onTilt }: TiltSensorOptions) {
   // Leaving the screen (exit, restart, unmount) lets go of the sensors and the screen.
   useEffect(() => stop, [stop]);
 
-  return { status, rotation, begin, stop, beginCalibration, finishCalibration };
+  return { status, rotation, begin, stop, giveUp: toFallback, beginCalibration, finishCalibration };
 }

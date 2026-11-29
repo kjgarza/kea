@@ -81,6 +81,8 @@ export const en = {
   "forehead.countdownTitle": "Phone on your forehead",
   "forehead.countdownHint": "Screen facing out. Hold still while Kea finds your resting angle.",
   "forehead.fallbackNotice": "Tilt isn't available on this phone. The group taps Pass and Got it for you.",
+  "forehead.waitingTitle": "Waiting for motion access",
+  "forehead.waitingHint": "Allow motion access if your phone asks. The countdown starts right after.",
   "forehead.pause": "Pause",
   "forehead.resume": "Resume",
   "forehead.paused": "Paused",

@@ -79,6 +79,8 @@ export const es: Messages = {
   "forehead.countdownTitle": "Teléfono en la frente",
   "forehead.countdownHint": "Pantalla hacia fuera. Quédate quieto mientras Kea busca tu ángulo de reposo.",
   "forehead.fallbackNotice": "La inclinación no está disponible en este teléfono. El grupo toca Pasar y Acertada por ti.",
+  "forehead.waitingTitle": "Esperando acceso al movimiento",
+  "forehead.waitingHint": "Permite el acceso al movimiento si tu teléfono lo pide. La cuenta atrás empieza justo después.",
   "forehead.pause": "Pausa",
   "forehead.resume": "Seguir",
   "forehead.paused": "En pausa",

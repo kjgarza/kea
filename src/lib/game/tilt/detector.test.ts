@@ -69,9 +69,9 @@ describe("replaying real sensor recordings", () => {
     expect(editDistance(PROMPTED, got)).toBeLessThanOrEqual(1);
   });
 
-  // Known gap, pinned so tuning is a visible change: in this run the swing back
-  // after a "down" overshoots past -25 degrees and reads as an "up" (the probe's
-  // Python reference v3 gives the same sequence), so the 14 prompts are not met.
+  // Pinned so a threshold change is a visible change. This run was recorded with the screen facing
+  // the player (not forehead play), so the swing back after a "down" overshoots past -25 degrees and
+  // reads as "up". The probe's Python reference v3 gives the same sequence. It is not a target.
   test("iPhone, rotation lock on: matches the probe's reference replay (not yet 14/14)", () => {
     expect(letters(replay(lockOn))).toBe("DUDUDUUUUUDDU");
   });

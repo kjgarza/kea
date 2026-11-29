@@ -82,13 +82,18 @@ type Dir = [number, number];
 const UPRIGHT: Dir = [0, -1]; // gravity towards the bottom edge of a portrait phone
 const SIDEWAYS: Dir = [-1, 0]; // gravity towards the left edge
 
+/** -1: the browser reports the reverse of gravity (Chromium, Android). +1: iOS, which has requestPermission. */
+let SIGN: 1 | -1 = -1;
+test.beforeEach(() => {
+  SIGN = -1;
+});
+
 /** One reading for a phone at `pitch` degrees (positive = screen towards the floor). */
 async function reading(page: Page, pitch: number, dir: Dir = UPRIGHT) {
   const rad = (pitch * Math.PI) / 180;
-  // Non-iOS sign: the browser reports the reverse of gravity.
-  const x = -G * Math.cos(rad) * dir[0];
-  const y = -G * Math.cos(rad) * dir[1];
-  const z = -G * Math.sin(rad);
+  const x = SIGN * G * Math.cos(rad) * dir[0];
+  const y = SIGN * G * Math.cos(rad) * dir[1];
+  const z = SIGN * G * Math.sin(rad);
   await page.evaluate(
     ([gx, gy, gz]) =>
       window.dispatchEvent(
@@ -132,12 +137,17 @@ const frame = (page: Page) => page.getByTestId('turned-frame');
 const startGame = (page: Page) => tap(page, /^start game$/i);
 const startTurn = (page: Page) => tap(page, /^start turn$/i);
 
+/** Rest still (readings arrive, the countdown runs) until the turn is running. */
+async function toRunning(page: Page) {
+  const running = page.locator('[data-testid="forehead-turn"][data-phase="running"]');
+  for (let i = 0; i < 24 && (await running.count()) === 0; i++) await hold(page, 0, 500, UPRIGHT, 50);
+  await expect(running).toBeVisible();
+}
+
 /** Start the turn, rest still through the countdown, and land on the first card. */
 async function beginTurn(page: Page) {
   await startTurn(page);
-  await expect(page.getByTestId('forehead-countdown')).toBeVisible();
-  await hold(page, 0, 3300, UPRIGHT, 50);
-  await expect(page.getByTestId('forehead-turn')).toHaveAttribute('data-phase', 'running');
+  await toRunning(page);
 }
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -177,12 +187,17 @@ test.describe('forehead mode', () => {
     await expect(text(page, 'Alpha')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /exit/i })).toBeVisible();
 
-    // Countdown: instruction and number, chrome hidden, no card yet.
+    // Waiting for the first reading (and motion access): the chrome is still there.
     await startTurn(page);
+    await expect(page.getByTestId('forehead-waiting')).toContainText('Waiting for motion access');
+    await expect(page.getByRole('link', { name: /exit/i })).toBeVisible();
+
+    // Readings arrive: countdown with instruction and number, chrome hidden, no card yet.
+    await hold(page, 0, 100, UPRIGHT, 20);
     await expect(page.getByTestId('forehead-countdown')).toContainText('Phone on your forehead');
     await expect(page.getByRole('link', { name: /exit/i })).toBeHidden();
     await expect(text(page, 'Alpha')).toHaveCount(0);
-    await hold(page, 0, 3300, UPRIGHT, 50);
+    await toRunning(page);
 
     // Running: the card, the timer, no chrome.
     await expect(page.getByTestId('forehead-turn')).toHaveAttribute('data-phase', 'running');
@@ -306,7 +321,7 @@ test.describe('forehead mode', () => {
     await foreheadSwitch(page).click();
     await startGame(page);
     await startTurn(page);
-    await expect(page.getByTestId('forehead-countdown')).toBeVisible();
+    await expect(page.getByTestId('forehead-waiting')).toBeVisible();
 
     await page.clock.runFor(1100);
     await expect(page.getByTestId('forehead-fallback')).toContainText("Tilt isn't available");
@@ -334,13 +349,16 @@ test.describe('forehead mode', () => {
     await expect(page.getByText(/^(25|24|23)s$/)).toBeVisible();
     await tap(page, /^pause$/i);
     await expect(page.getByTestId('forehead-paused')).toBeVisible();
+    await expect(page.getByTestId('forehead-paused-time')).toContainText(/2\ds/);
     await page.clock.runFor(60_000);
     await expect(page.getByTestId('forehead-paused')).toBeVisible();
+    await expect(page.getByTestId('forehead-paused-time')).toContainText(/2\ds/);
 
     await tap(page, /^resume$/i);
+    await expect(page.getByTestId('forehead-waiting')).toBeVisible();
+    await hold(page, 0, 100, UPRIGHT, 20);
     await expect(page.getByTestId('forehead-countdown')).toBeVisible();
-    await hold(page, 0, 3300, UPRIGHT, 50);
-    await expect(page.getByTestId('forehead-turn')).toHaveAttribute('data-phase', 'running');
+    await toRunning(page);
     await expect(page.getByText(/^(2\d)s$/)).toBeVisible();
     await tiltDown(page);
     await expect(text(page, 'Bravo')).toBeVisible();
@@ -402,8 +420,149 @@ test.describe('forehead mode', () => {
     await tap(page, /^empezar partida$/i);
     await expect(page.getByTestId('turn-cover')).toContainText('Modo frente');
     await tap(page, /^empezar turno$/i);
+    await expect(page.getByTestId('forehead-waiting')).toContainText('Esperando acceso al movimiento');
+    await hold(page, 0, 100, UPRIGHT, 20);
     await expect(page.getByTestId('forehead-countdown')).toContainText('Teléfono en la frente');
-    await page.clock.runFor(1100);
+    await page.clock.runFor(5000);
     await expect(page.getByTestId('forehead-fallback')).toContainText('La inclinación no está disponible');
+  });
+  test('a slow motion-access prompt does not eat the countdown: tilts score after the grant (iOS path)', async ({ page }) => {
+    // iOS: requestPermission exists, reports gravity itself (sign +1), and the prompt takes 4 s to answer.
+    await page.addInitScript(() => {
+      (DeviceMotionEvent as unknown as { requestPermission: () => Promise<string> }).requestPermission = () =>
+        new Promise((resolve) => setTimeout(() => resolve('granted'), 4000));
+    });
+    SIGN = 1;
+    await open(page, charades('animals-en-charades'));
+    await foreheadSwitch(page).click();
+    await startGame(page);
+    await startTurn(page);
+
+    // Still waiting after the time the countdown would have taken, and no fallback.
+    await expect(page.getByTestId('forehead-waiting')).toBeVisible();
+    await page.clock.runFor(3500);
+    await expect(page.getByTestId('forehead-waiting')).toBeVisible();
+    await page.clock.runFor(600); // the prompt is answered at 4 s; the sensor window has only just opened
+    await expect(page.getByTestId('forehead-fallback')).toHaveCount(0);
+
+    // Granted: readings start, the countdown runs, tilts score.
+    await toRunning(page);
+    await expect(page.getByTestId('forehead-fallback')).toHaveCount(0);
+    await tiltDown(page);
+    await expect(text(page, 'Bravo')).toBeVisible();
+  });
+
+  test('a refused motion prompt falls back to the buttons', async ({ page }) => {
+    await page.addInitScript(() => {
+      (DeviceMotionEvent as unknown as { requestPermission: () => Promise<string> }).requestPermission = () =>
+        Promise.resolve('denied');
+    });
+    await open(page, charades('animals-en-charades'));
+    await foreheadSwitch(page).click();
+    await startGame(page);
+    await startTurn(page);
+    await expect(page.getByTestId('forehead-fallback')).toBeVisible();
+    await tap(page, /got it/i);
+    await expect(text(page, 'Bravo')).toBeVisible();
+  });
+
+  test('a calibration with too few readings falls back to the buttons instead of ignoring every tilt', async ({ page }) => {
+    await open(page, charades('animals-en-charades'));
+    await foreheadSwitch(page).click();
+    await startGame(page);
+    await startTurn(page);
+    // A handful of readings end the wait, then the sensor goes quiet.
+    await hold(page, 0, 100, UPRIGHT, 20);
+    await expect(page.getByTestId('forehead-countdown')).toBeVisible();
+    await page.clock.runFor(4500);
+    await expect(page.getByTestId('forehead-fallback')).toBeVisible();
+    await expect(page.getByRole('link', { name: /exit/i })).toBeVisible();
+    await tap(page, /got it/i);
+    await expect(text(page, 'Bravo')).toBeVisible();
+  });
+
+  test('the fallback turn has a Pause button, and the paused screen shows the time left', async ({ page }) => {
+    await open(page, charades('animals-en-charades'));
+    await foreheadSwitch(page).click();
+    await turnLength(page).getByRole('radio', { name: '30s' }).click();
+    await startGame(page);
+    await startTurn(page);
+    await page.clock.runFor(1100);
+    await expect(page.getByTestId('forehead-fallback')).toBeVisible();
+
+    await page.clock.runFor(4000);
+    await tap(page, /^pause$/i);
+    await expect(page.getByTestId('forehead-paused')).toBeVisible();
+    await expect(page.getByTestId('forehead-paused-time')).toContainText(/2\ds/);
+    await page.clock.runFor(60_000);
+    await expect(page.getByTestId('forehead-paused-time')).toContainText(/2\ds/);
+
+    await tap(page, /^resume$/i);
+    await expect(page.getByTestId('forehead-fallback')).toBeVisible();
+    await tap(page, /got it/i);
+    await expect(text(page, 'Bravo')).toBeVisible();
+  });
+
+  test('the deck running out mid-turn ends the game: scoreboard with teams, plain finish without', async ({ page }) => {
+    await open(page, charades('animals-en-charades', ['Alpha', 'Bravo']));
+    await teamSwitch(page).click();
+    await foreheadSwitch(page).click();
+    await startGame(page);
+    await beginTurn(page);
+    await tiltDown(page);
+    await tiltDown(page);
+    await expect(page.getByRole('heading', { name: 'Team A wins!' })).toBeVisible();
+    await expect(page.getByTestId('scoreboard')).toContainText('Team A — 2');
+    await expect(page.getByTestId('scoreboard')).toContainText('Team B — 0');
+  });
+
+  test('the deck running out mid-turn without teams shows the usual completion screen', async ({ page }) => {
+    await open(page, charades('animals-en-charades', ['Alpha', 'Bravo']));
+    await foreheadSwitch(page).click();
+    await startGame(page);
+    await beginTurn(page);
+    await tiltDown(page);
+    await tiltDown(page);
+    await expect(btn(page, /play again/i)).toBeVisible();
+    await expect(page.getByTestId('scoreboard')).toHaveCount(0);
+  });
+
+  test('reduced motion still scores tilts, with the flash toned down', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, charades('animals-en-charades'));
+    await foreheadSwitch(page).click();
+    await startGame(page);
+    await beginTurn(page);
+    await tilt(page, 'down');
+    await expect(page.getByTestId('tilt-flash')).toHaveAttribute('data-outcome', 'gotIt');
+    await expect(text(page, 'Bravo')).toBeVisible();
+    await settle(page);
+    await tiltDown(page);
+    await expect(text(page, 'Charlie')).toBeVisible();
+  });
+
+  test('at 375 px the rotated word fits inside the turned card, longest word included', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await open(page, charades('animals-en-charades', ['Dancing in the rain', 'Bravo']));
+    await foreheadSwitch(page).click();
+    await startGame(page);
+    await beginTurn(page);
+    await hold(page, 0, 700, SIDEWAYS, 40);
+    await expect(frame(page)).toHaveAttribute('data-rotation', '90');
+
+    const word = page.getByText('Dancing in the rain', { exact: true });
+    const fits = async () => {
+      const w = await word.boundingBox();
+      const card = await page.getByTestId('forehead-card').boundingBox();
+      if (!w || !card) return false;
+      const inside = (outer: { x: number; y: number; width: number; height: number }) =>
+        w.x >= outer.x - 1 &&
+        w.y >= outer.y - 1 &&
+        w.x + w.width <= outer.x + outer.width + 1 &&
+        w.y + w.height <= outer.y + outer.height + 1;
+      return inside(card) && inside({ x: 0, y: 0, width: 375, height: 667 });
+    };
+    // The quarter turn and the resize of the word are real-time; wait for them to settle.
+    await expect.poll(fits, { timeout: 4000 }).toBe(true);
   });
 });
