@@ -83,6 +83,12 @@ export interface GameModule<
    * PlayView, for games whose card holds a secret (e.g. the Just One word).
    */
   resumeCover?: { title: PlainMessageKey; body: PlainMessageKey; action: PlainMessageKey };
+  /**
+   * Optional: carry choices over from the previous game into a new one
+   * started after Restart, Play again or a finished deck (e.g. the situation
+   * keeper mode). `next` is fresh from `createSession`.
+   */
+  carryOver?(previous: S, next: S): S;
   reduce(session: S, action: A, deck: Deck<C>): S;
   isComplete(session: S): boolean;
   progress(session: S, deck: Deck<C>): Progress;

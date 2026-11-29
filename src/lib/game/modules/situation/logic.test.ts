@@ -214,6 +214,14 @@ describe("situation session", () => {
     expect(situationPhase(unknown)).toBe("picker");
   });
 
+  test("a new game keeps the keeper mode of the previous one", () => {
+    const played = run({ ...fresh(), mode: "solo" }, { type: "pick", cardId: "b", at: T0 });
+    const next = situationModule.carryOver!(played, fresh());
+    expect(next.mode).toBe("solo");
+    expect(next.puzzle).toBeNull();
+    expect(next.currentCardId).toBe("a");
+  });
+
   test("re-entry hides the solution again but keeps the progress", () => {
     const revealed = run(
       fresh(),
