@@ -212,4 +212,25 @@ test.describe('session resume (S2-S5)', () => {
     await page.getByRole('button', { name: /play again/i }).click();
     await expect(shuffleSwitch(page)).toBeChecked();
   });
+
+  test('S5: Restart keeps the Situation keeper mode', async ({ page }) => {
+    const id = 'sample-en-situation';
+    await page.goto(`/play/${id}`);
+    await start(page);
+    await page.getByTestId('situation-pick-sit-001').click();
+    await pace(page);
+    // The mode picker needs the AI Worker, so set the saved mode directly.
+    await page.evaluate((key) => {
+      const saved = JSON.parse(localStorage.getItem(key)!);
+      saved.data.mode = 'solo';
+      localStorage.setItem(key, JSON.stringify(saved));
+    }, `kea.session.${id}`);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Restart', exact: true })).toBeVisible();
+    await restart(page);
+    await expectStartScreen(page);
+    await start(page);
+    await expect(page.getByTestId('situation-picker')).toBeVisible();
+    expect((await storedSession(page, id)).data.mode).toBe('solo');
+  });
 });

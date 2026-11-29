@@ -4,7 +4,6 @@ import { BellRing } from "lucide-react";
 import { turnSecondsFor } from "@/lib/game/modules/teams";
 import { useLocale } from "@/lib/i18n";
 import { useTurnClock } from "@/hooks/use-turn-clock";
-import { allowAction } from "@/lib/ui/tap-guard";
 import { CardDisplay } from "../card-display";
 import { useCardFlight } from "@/hooks/use-card-flight";
 import { CardStage } from "../card-stage";
@@ -79,12 +78,10 @@ export function TabooPlayView({ deck, session, currentCard, dispatch }: Standard
         <ActionBar stacked>
           <button
             type="button"
-            onClick={() => {
-              // Counts as an action so a next-turn button appearing under this
-              // tap at expiry is ignored; the alert itself always beeps.
-              allowAction();
-              beep(800);
-            }}
+            // Not a guarded action: it leaves the controls where they are, so it
+            // must not swallow a Pass or Got it right after it. The clock's own
+            // expiry starts the guard window for the next-turn button.
+            onClick={() => beep(800)}
             className="font-display flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-paper text-xl font-extrabold text-game-deep transition-transform active:scale-[0.97]"
           >
             <BellRing className="size-6" aria-hidden />

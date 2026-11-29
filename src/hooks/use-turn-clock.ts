@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { allowAction } from "@/lib/ui/tap-guard";
+import { holdActions } from "@/lib/ui/tap-guard";
 
 /** Short sine beep; silently ignored where Web Audio is unavailable. */
 function useBeep() {
@@ -101,7 +101,7 @@ export function useTurnClock(seconds: number, { onExpire }: TurnClockOptions = {
         setTurn({ phase: "over" });
         beep(400);
         // A tap landing on a button that appears at expiry is not a choice.
-        allowAction();
+        holdActions();
         onExpireRef.current?.();
       } else {
         setNow(current);
