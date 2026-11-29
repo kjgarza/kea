@@ -21,6 +21,7 @@ import { ActionButton } from "./action-bar";
 import { allowAction } from "@/lib/ui/tap-guard";
 import { deckDepthShadow, fitType } from "@/lib/ui/fit-type";
 import { useGameState } from "@/hooks/use-game-state";
+import { TurnPauseContext } from "@/hooks/use-turn-clock";
 import { useLocale, type TranslateFn } from "@/lib/i18n";
 import { GAMES } from "@/types/game";
 import {
@@ -232,7 +233,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
         {showResumeCover && gameModule.resumeCover ? (
           <ResumeCover cover={gameModule.resumeCover} onContinue={dismissResumeCover} t={t} />
         ) : (
-          playView
+          <TurnPauseContext.Provider value={showRestartDialog}>{playView}</TurnPauseContext.Provider>
         )}
       </main>
 

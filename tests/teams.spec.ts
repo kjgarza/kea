@@ -275,6 +275,33 @@ test.describe('two-team play', () => {
     await expect(turnLength(page).getByRole('radio', { name: '30s' })).toBeChecked();
   });
 
+  test('the turn clock waits while the restart dialog is open', async ({ page }) => {
+    await open(page, taboo('everyday-words-en-taboo', ['Alpha', 'Bravo', 'Charlie']));
+    await teamSwitch(page).click();
+    await turnLength(page).getByRole('radio', { name: '30s' }).click();
+    await start(page);
+    await startTurn(page);
+    await expect(page.getByText(/^(30|29)s$/)).toBeVisible();
+
+    await page.clock.runFor(10_000);
+    await expect(page.getByText(/^(20|19)s$/)).toBeVisible();
+    await page.getByRole('button', { name: 'Restart', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+
+    // Well past the turn length, with the dialog open.
+    await page.clock.runFor(60_000);
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(cover(page)).toHaveCount(0);
+    await expect(page.getByText(/^(20|19|18)s$/)).toBeVisible();
+    await expect(text(page, 'Alpha')).toBeVisible();
+
+    // Then it runs out as usual.
+    await page.clock.runFor(21_000);
+    await expect(cover(page)).toContainText("Time's up");
+    await expect(cover(page)).toContainText('Team B');
+  });
+
   test('a Spanish deck plays in Spanish: Equipo A, Equipo B, scoreboard heading', async ({ page }) => {
     await open(page, charades('animals-es-charades', ['Alfa', 'Bravo', 'Charlie'], 'es'));
     await teamSwitch(page, /dos equipos/i).click();

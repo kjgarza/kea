@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { allowAction } from "@/lib/ui/tap-guard";
 
 /** Short sine beep; silently ignored where Web Audio is unavailable. */
@@ -51,6 +51,9 @@ function useBeep() {
  */
 type Turn = { phase: "idle" } | { phase: "running"; endsAt: number } | { phase: "over" };
 
+/** While true (e.g. a dialog covers the game) every turn clock below freezes. */
+export const TurnPauseContext = createContext(false);
+
 interface TurnClockOptions {
   /** Runs once when the clock reaches zero. */
   onExpire?: () => void;
@@ -60,6 +63,8 @@ export function useTurnClock(seconds: number, { onExpire }: TurnClockOptions = {
   const { beep, prime } = useBeep();
   const [turn, setTurn] = useState<Turn>({ phase: "idle" });
   const [now, setNow] = useState(() => Date.now());
+  const paused = useContext(TurnPauseContext);
+  const msLeftRef = useRef<number | null>(null);
   const onExpireRef = useRef(onExpire);
   useEffect(() => {
     onExpireRef.current = onExpire;
@@ -67,9 +72,26 @@ export function useTurnClock(seconds: number, { onExpire }: TurnClockOptions = {
 
   const endsAt = turn.phase === "running" ? turn.endsAt : null;
 
+  // Pause: remember what is left. Resume: a new deadline that far from now.
+  useEffect(() => {
+    if (paused) {
+      if (endsAt !== null) msLeftRef.current = Math.max(0, endsAt - Date.now());
+    } else if (msLeftRef.current !== null) {
+      const resumedAt = Date.now();
+      const msLeft = msLeftRef.current;
+      msLeftRef.current = null;
+      setNow(resumedAt);
+      setTurn((current) =>
+        current.phase === "running" ? { phase: "running", endsAt: resumedAt + msLeft } : current,
+      );
+    }
+    // endsAt is read only when the pause starts
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused]);
+
   // Re-read the clock every tick and when the page comes back to the front.
   useEffect(() => {
-    if (endsAt === null) return;
+    if (endsAt === null || paused) return;
     let expired = false; // the interval and a visibility change can both land after the deadline
     const tick = () => {
       if (expired) return;
@@ -91,7 +113,7 @@ export function useTurnClock(seconds: number, { onExpire }: TurnClockOptions = {
       clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [endsAt, beep]);
+  }, [endsAt, paused, beep]);
 
   /** Call from a tap: unlocks audio, then runs the clock for `seconds`. */
   const start = useCallback(() => {
