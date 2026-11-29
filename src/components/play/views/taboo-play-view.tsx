@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BellRing } from "lucide-react";
 import { TABOO_TIMER_SECONDS } from "@/lib/game/constants";
 import { useLocale } from "@/lib/i18n";
+import { allowAction } from "@/lib/ui/tap-guard";
 import { CardDisplay } from "../card-display";
 import { useCardFlight } from "@/hooks/use-card-flight";
 import { CardStage } from "../card-stage";
@@ -13,12 +14,27 @@ import type { StandardPlayViewProps } from "./standard-play-view";
 /** Short sine beep; silently ignored where Web Audio is unavailable. */
 function useBeep() {
   const audioContextRef = useRef<AudioContext | null>(null);
-  return useCallback((frequency: number) => {
+
+  const getContext = useCallback(() => {
+    if (!audioContextRef.current) {
+      audioContextRef.current = new AudioContext();
+    }
+    return audioContextRef.current;
+  }, []);
+
+  /** Call from a tap: iOS only lets audio start (or resume) inside a user gesture. */
+  const prime = useCallback(() => {
     try {
-      if (!audioContextRef.current) {
-        audioContextRef.current = new AudioContext();
-      }
-      const ctx = audioContextRef.current;
+      const ctx = getContext();
+      if (ctx.state === "suspended") void ctx.resume?.()?.catch?.(() => {});
+    } catch {
+      // Ignore errors (e.g. unsupported browser)
+    }
+  }, [getContext]);
+
+  const beep = useCallback((frequency: number) => {
+    try {
+      const ctx = getContext();
       const oscillator = ctx.createOscillator();
       oscillator.type = "sine";
       oscillator.frequency.setValueAtTime(frequency, ctx.currentTime);
@@ -28,7 +44,9 @@ function useBeep() {
     } catch {
       // Ignore errors (e.g. unsupported browser)
     }
-  }, []);
+  }, [getContext]);
+
+  return { beep, prime };
 }
 
 /**
@@ -40,7 +58,7 @@ type Turn = { phase: "idle" } | { phase: "running"; endsAt: number } | { phase: 
 
 export function TabooPlayView({ deck, session, currentCard, dispatch }: StandardPlayViewProps) {
   const { t } = useLocale(deck.language);
-  const beep = useBeep();
+  const { beep, prime } = useBeep();
   const { direction, fly } = useCardFlight();
   const [turn, setTurn] = useState<Turn>({ phase: "idle" });
   const [now, setNow] = useState(() => Date.now());
@@ -50,9 +68,12 @@ export function TabooPlayView({ deck, session, currentCard, dispatch }: Standard
   // Re-read the clock every tick and when the page comes back to the front.
   useEffect(() => {
     if (endsAt === null) return;
+    let expired = false; // the interval and a visibility change can both land after the deadline
     const tick = () => {
+      if (expired) return;
       const current = Date.now();
       if (current >= endsAt) {
+        expired = true;
         setTurn({ phase: "over" });
         beep(400);
       } else {
@@ -77,6 +98,7 @@ export function TabooPlayView({ deck, session, currentCard, dispatch }: Standard
   }
 
   const startTurn = () => {
+    prime();
     const start = Date.now();
     setNow(start);
     setTurn({ phase: "running", endsAt: start + TABOO_TIMER_SECONDS * 1000 });
@@ -142,7 +164,12 @@ export function TabooPlayView({ deck, session, currentCard, dispatch }: Standard
         <ActionBar stacked>
           <button
             type="button"
-            onClick={() => beep(800)}
+            onClick={() => {
+              // Counts as an action so a next-turn button appearing under this
+              // tap at expiry is ignored; the alert itself always beeps.
+              allowAction();
+              beep(800);
+            }}
             className="font-display flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-paper text-xl font-extrabold text-game-deep transition-transform active:scale-[0.97]"
           >
             <BellRing className="size-6" aria-hidden />

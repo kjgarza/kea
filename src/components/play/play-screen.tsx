@@ -60,6 +60,13 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const { locale, t } = useLocale(deck?.language);
 
+  // Restart and Play again return to the start screen with the switch where the
+  // finished game had it (the switch is local state, so a reload would reset it).
+  const restart = () => {
+    setShuffleEnabled(session?.shuffleEnabled ?? false);
+    handleRestart();
+  };
+
   // Keep <html lang> in step with the UI language while on this screen.
   useEffect(() => {
     const previous = document.documentElement.lang;
@@ -124,7 +131,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
       <CompleteScreen
         deck={deck}
         gameModule={gameModule}
-        onRestart={handleRestart}
+        onRestart={restart}
         t={t}
       />
     );
@@ -220,7 +227,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
               variant="destructive"
               size="lg"
               onClick={() => {
-                handleRestart();
+                restart();
                 setShowRestartDialog(false);
               }}
             >

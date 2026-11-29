@@ -50,6 +50,7 @@ export function useGameState(deckId: string): UseGameStateReturn {
     session,
     isLoading: isSessionLoading,
     hasSavedSession,
+    isValidated,
     setSession,
     clear,
   } = useSession(deckId, deck);
@@ -67,16 +68,22 @@ export function useGameState(deckId: string): UseGameStateReturn {
     session && gameModule ? gameModule.isComplete(session) : false;
 
   // Reopening an unfinished deck resumes silently, with any secret hidden
-  // again. A finished deck stays on the start screen. The updater form acts on
-  // the latest session, so a save that fails validation is never revived.
-  useEffect(() => {
-    if (hasStarted || isDeckLoading || isSessionLoading) return;
-    if (!hasSavedSession || !session || !gameModule || gameModule.isComplete(session)) return;
+  // again. A finished deck stays on the start screen. Only a session already
+  // checked against the loaded deck is resumed, so a stale save is dropped
+  // rather than revived from the previous render's values.
+  const enterSession = useCallback(() => {
+    if (!gameModule) return;
     const onResume = gameModule.onResume;
     if (onResume) setSession((prev) => (prev ? onResume(prev) : prev));
     setShowResumeCover(Boolean(gameModule.resumeCover));
     setHasStarted(true);
-  }, [hasStarted, isDeckLoading, isSessionLoading, hasSavedSession, session, gameModule, setSession]);
+  }, [gameModule, setSession]);
+
+  useEffect(() => {
+    if (hasStarted || isDeckLoading || isSessionLoading || !isValidated) return;
+    if (!hasSavedSession || !session || !gameModule || gameModule.isComplete(session)) return;
+    enterSession();
+  }, [hasStarted, isDeckLoading, isSessionLoading, isValidated, hasSavedSession, session, gameModule, enterSession]);
 
   const startGame = useCallback(
     (shuffleEnabled: boolean) => {
@@ -92,8 +99,8 @@ export function useGameState(deckId: string): UseGameStateReturn {
   );
 
   const resumeGame = useCallback(() => {
-    if (session) setHasStarted(true);
-  }, [session]);
+    if (session) enterSession();
+  }, [session, enterSession]);
 
   // Reduce the latest session, not the one captured at render: two async
   // results (e.g. a keeper answer and a theory grade) can land before React

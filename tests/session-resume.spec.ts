@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { pace } from './fixtures/pace';
 
 /**
@@ -170,5 +171,45 @@ test.describe('session resume (S2-S5)', () => {
     expect(await storedSession(page, CHARADES_ID)).toBeNull();
     await start(page);
     await expect(page.getByText('Alpha', { exact: true })).toBeVisible();
+  });
+
+  test('S4: a stale Situation save (onResume module) shows Start only and Start works', async ({ page }) => {
+    const id = 'sample-en-situation';
+    const real = JSON.parse(readFileSync(`public/decks/${id}.json`, 'utf8'));
+    await page.goto(`/play/${id}`);
+    await start(page);
+    await page.getByTestId('situation-pick-sit-001').click();
+    await pace(page);
+    expect(await storedSession(page, id)).not.toBeNull();
+    await page.route(`**/decks/${id}.json`, (route) =>
+      route.fulfill({ json: { ...real, version: '2099-01-01T00:00:00Z' } })
+    );
+    await page.reload();
+    await expectStartScreen(page);
+    expect(await storedSession(page, id)).toBeNull();
+    await start(page);
+    await expect(page.getByTestId('situation-pick-sit-001')).toBeVisible();
+  });
+
+  test('S5: Restart and Play again keep the shuffle choice', async ({ page }) => {
+    await open(page, CHARADES);
+    await shuffleSwitch(page).check();
+    await start(page);
+    await page.reload();
+    await expect(page.getByText(/of 10/)).toBeVisible();
+    await restart(page);
+    await expect(shuffleSwitch(page)).toBeChecked();
+  });
+
+  test('S5: Play again keeps the shuffle choice', async ({ page }) => {
+    await open(page, TWO_CARDS);
+    await shuffleSwitch(page).check();
+    await start(page);
+    await gotIt(page);
+    await page.reload();
+    await gotIt(page);
+    await pace(page);
+    await page.getByRole('button', { name: /play again/i }).click();
+    await expect(shuffleSwitch(page)).toBeChecked();
   });
 });

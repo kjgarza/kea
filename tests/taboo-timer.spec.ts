@@ -27,11 +27,21 @@ const deck = {
 /** Count oscillators the page starts: one per beep. */
 async function countBeeps(page: Page) {
   await page.addInitScript(() => {
-    const w = window as unknown as { __beeps: number };
+    const w = window as unknown as { __beeps: number; __ctx: number; __resumed: number };
     w.__beeps = 0;
+    w.__ctx = 0;
+    w.__resumed = 0;
     class FakeAudio {
       currentTime = 0;
       destination = {};
+      state = 'suspended';
+      constructor() {
+        w.__ctx += 1;
+      }
+      resume() {
+        w.__resumed += 1;
+        return Promise.resolve();
+      }
       createOscillator() {
         w.__beeps += 1;
         return {
@@ -48,6 +58,12 @@ async function countBeeps(page: Page) {
 }
 const beeps = (page: Page) =>
   page.evaluate(() => (window as unknown as { __beeps: number }).__beeps);
+
+const audio = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __ctx: number; __resumed: number };
+    return { ctx: w.__ctx, resumed: w.__resumed };
+  });
 
 async function open(page: Page) {
   await countBeeps(page);
@@ -162,5 +178,57 @@ test.describe('taboo turn clock', () => {
     await expect(page.getByText('60s')).toBeVisible();
     await expect(page.getByRole('status')).toHaveCount(0);
     expect(await beeps(page)).toBe(0);
+  });
+
+  test('TAB-22: an alert tap right at expiry does not start the next turn', async ({ page }) => {
+    await open(page);
+    await startTimer(page);
+    await page.clock.runFor(59_900);
+    const box = (await btn(page, /taboo word said/i).boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.click(x, y);
+    await page.clock.runFor(150);
+    await expect(page.getByRole('status')).toHaveText(/time's up/i);
+    await page.mouse.click(x, y);
+    await page.clock.runFor(100);
+    await expect(page.getByRole('status')).toHaveText(/time's up/i);
+    await expect(btn(page, /start timer/i)).toHaveCount(0);
+    // a deliberate tap later still starts the next turn
+    await click(page, /next turn/i);
+    await expect(btn(page, /start timer/i)).toBeVisible();
+  });
+
+  test('TAB-22: rapid alert taps all beep', async ({ page }) => {
+    await open(page);
+    await startTimer(page);
+    await page.clock.runFor(1000);
+    for (let i = 0; i < 3; i++) {
+      await btn(page, /taboo word said/i).click();
+      await page.clock.runFor(50);
+    }
+    expect(await beeps(page)).toBe(3);
+  });
+
+  test('TAB-23: time is up beeps exactly once when two ticks land after the deadline', async ({ page }) => {
+    await open(page);
+    await startTimer(page);
+    await page.clock.fastForward(61_000);
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.clock.runFor(1000);
+    await expect(page.getByRole('status')).toHaveText(/time's up/i);
+    expect(await beeps(page)).toBe(1);
+  });
+
+  test('TAB-24: Start timer creates and resumes the audio context (user gesture)', async ({ page }) => {
+    await open(page);
+    expect((await audio(page)).ctx).toBe(0);
+    await startTimer(page);
+    const a = await audio(page);
+    expect(a.ctx).toBe(1);
+    expect(a.resumed).toBeGreaterThanOrEqual(1);
   });
 });
