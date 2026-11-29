@@ -72,7 +72,8 @@ jobs:
 
   e2e:
     name: E2E (Playwright, chromium)
-    runs-on: ubuntu-latest
+    # Playwright 1.58 can't install browsers on ubuntu-latest (26.04) yet.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       # AI specs mock the Worker with page.route; these turn the AI UI on.
