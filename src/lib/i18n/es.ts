@@ -28,7 +28,6 @@ export const es: Messages = {
   "decks.difficulty.easy": "fácil",
   "decks.difficulty.medium": "media",
   "decks.difficulty.hard": "difícil",
-  "decks.otherLanguage": "También en {language}",
   "play.progress": "{done} de {total}",
   "card.actItOut": "¡Represéntalo!",
   "card.forbidden": "No digas",

@@ -30,7 +30,6 @@ export const en = {
   "decks.difficulty.easy": "easy",
   "decks.difficulty.medium": "medium",
   "decks.difficulty.hard": "hard",
-  "decks.otherLanguage": "Also in {language}",
   "play.progress": "{done} of {total}",
   "card.actItOut": "Act it out!",
   "card.forbidden": "Don't say",
