@@ -18,7 +18,6 @@ import {
   SOLO_SCORE,
   type SituationAction,
 } from "./logic";
-import { restartSession } from "../../engine";
 import { situationModule } from "./index";
 
 function card(cardId: string, extra: Partial<SituationCard> = {}): SituationCard {
@@ -213,14 +212,6 @@ describe("situation session", () => {
     // An id that isn't on the stack opens the picker rather than guessing.
     const unknown = run(ended, { type: "next", at: T1, cardId: "zzz" });
     expect(situationPhase(unknown)).toBe("picker");
-  });
-
-  test("restart keeps the keeper mode and starts over", () => {
-    const played = run({ ...fresh(), mode: "solo" }, { type: "pick", cardId: "b", at: T0 });
-    const restarted = restartSession(played, deck) as SituationSessionState;
-    expect(restarted.mode).toBe("solo");
-    expect(restarted.puzzle).toBeNull();
-    expect(restarted.currentCardId).toBe("a");
   });
 
   test("re-entry hides the solution again but keeps the progress", () => {

@@ -29,16 +29,6 @@ export function applyAction(
   return getGameModule(session.gameType).reduce(session, action, deck);
 }
 
-/** Start over with the same deck and shuffle settings. */
-export function restartSession(session: SessionState, deck: Deck): SessionState {
-  const gameModule = getGameModule(session.gameType);
-  if (gameModule.restart) return gameModule.restart(session, deck);
-  return createInitialSession(deck, {
-    shuffleEnabled: session.shuffleEnabled,
-    shuffleSeed: session.shuffleSeed,
-  });
-}
-
 export function isSessionComplete(session: SessionState): boolean {
   return getGameModule(session.gameType).isComplete(session);
 }

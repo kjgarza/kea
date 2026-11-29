@@ -60,7 +60,7 @@ Modules today:
 - `situation/` - situation puzzles (Black Stories-style). Session holds `mode` (human | ai | solo) and a nested `puzzle` (transcript, facts, hints, theories, outcome); phases via `situationPhase` (picker → warnings → playing → ended). Keeper panels per mode in `src/components/situation/keeper-panels.tsx`; the AI keeper/solo theory grading call the Worker
 - `case/` - case files (evidence board, unlockable evidence, notes, accusation, scoring). Always read sessions through `normalizeCaseSession`; phases via `casePhase` (cover → board → review → closed). Scoring in `case/scoring.ts`; UI in `src/components/case/` (AI investigator sheet + judge slot use the Worker). Evidence files live in `public/decks/assets/<deckId>/` (`caseAssetPath`)
 
-Pure logic lives in `modules/*/logic.ts` (unit-testable); `modules/stack.ts` has shared card-stack helpers (`createBaseSession`, `orderCardIds`, `getCurrentCard`). `src/lib/game/engine.ts` is a thin facade (`createInitialSession`, `applyAction`, `restartSession`, `isSessionComplete`, `getSessionProgress`) that routes through the registry.
+Pure logic lives in `modules/*/logic.ts` (unit-testable); `modules/stack.ts` has shared card-stack helpers (`createBaseSession`, `orderCardIds`, `getCurrentCard`). `src/lib/game/engine.ts` is a thin facade (`createInitialSession`, `applyAction`, `isSessionComplete`, `getSessionProgress`) that routes through the registry.
 
 `useGameState` (`src/hooks/use-game-state.ts`) exposes `gameModule`, `session`, `currentCard`, `dispatch(action)`, `startGame`, `resumeGame`, `handleRestart`. `PlayScreen` keeps only shared chrome: loading/error, start screen, header (exit/restart), restart dialog, completion screen.
 

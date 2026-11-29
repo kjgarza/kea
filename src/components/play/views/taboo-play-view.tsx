@@ -69,11 +69,12 @@ export function TabooPlayView({ deck, session, currentCard, dispatch }: Standard
 
   const active = turn.phase === "running";
   const over = turn.phase === "over";
-  const seconds = active
-    ? Math.max(0, Math.min(TABOO_TIMER_SECONDS, Math.ceil((turn.endsAt - now) / 1000)))
-    : over
-      ? 0
-      : TABOO_TIMER_SECONDS;
+  let seconds = TABOO_TIMER_SECONDS;
+  if (turn.phase === "running") {
+    seconds = Math.max(0, Math.min(TABOO_TIMER_SECONDS, Math.ceil((turn.endsAt - now) / 1000)));
+  } else if (over) {
+    seconds = 0;
+  }
 
   const startTurn = () => {
     const start = Date.now();

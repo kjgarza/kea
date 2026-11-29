@@ -71,12 +71,6 @@ export interface GameModule<
 
   createSession(deck: Deck<C>, opts: StartOptions): S;
   /**
-   * Optional: start over from `session`, keeping per-game preferences (e.g.
-   * the situation keeper mode). Default: `createSession` with the same
-   * shuffle settings.
-   */
-  restart?(session: S, deck: Deck<C>): S;
-  /**
    * Optional: called when an unfinished saved session is reopened (reload,
    * deck list, deep link). Return the session with any secret hidden again
    * (e.g. the situation solution), keeping the rest of the progress.
