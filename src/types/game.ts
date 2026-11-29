@@ -24,6 +24,8 @@ export interface GameMetadata {
   hasReveal: boolean;
   /** Set for games that can be played as two timed teams: the Auto turn length in seconds. */
   turnSeconds?: number;
+  /** Set for games that offer forehead mode (tilt the phone to score). Needs `turnSeconds`. */
+  foreheadMode?: boolean;
 }
 
 // All game configurations
@@ -41,6 +43,7 @@ export const GAMES: Record<GameType, GameMetadata> = {
     passBehavior: "recycle",
     hasReveal: false,
     turnSeconds: 90,
+    foreheadMode: true,
   },
   trivia: {
     type: "trivia",

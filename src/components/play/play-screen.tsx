@@ -22,6 +22,7 @@ import { allowAction } from "@/lib/ui/tap-guard";
 import { deckDepthShadow, fitType } from "@/lib/ui/fit-type";
 import { useGameState } from "@/hooks/use-game-state";
 import { TurnPauseContext } from "@/hooks/use-turn-clock";
+import { PlayChromeContext } from "./play-chrome";
 import { useLocale, type TranslateFn } from "@/lib/i18n";
 import { GAMES } from "@/types/game";
 import {
@@ -31,7 +32,8 @@ import {
   TURN_LENGTH_CHOICES,
   type TurnLengthChoice,
 } from "@/lib/game/modules/teams";
-import type { TeamsState } from "@/types/session";
+import { supportsForehead } from "@/lib/game/modules/forehead";
+import type { ForeheadState, TeamsState } from "@/types/session";
 import type { Deck } from "@/types/deck";
 import type { AnyGameModule } from "@/lib/game/modules/types";
 import { DeckCredits } from "@/components/credits/source-credit";
@@ -69,6 +71,8 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
   const [showRestartDialog, setShowRestartDialog] = useState(false);
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const [teamsEnabled, setTeamsEnabled] = useState(false);
+  const [foreheadEnabled, setForeheadEnabled] = useState(false);
+  const [chromeHidden, setChromeHidden] = useState(false);
   const [turnChoice, setTurnChoice] = useState<TurnLengthChoice>("auto");
   const { locale, t } = useLocale(deck?.language);
 
@@ -79,7 +83,9 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
     if (savedSession) {
       setShuffleEnabled(savedSession.shuffleEnabled);
       setTeamsEnabled(Boolean(savedSession.teams));
-      if (savedSession.teams) setTurnChoice(turnChoiceOf(savedSession.teams));
+      setForeheadEnabled(Boolean(savedSession.forehead));
+      const timed = savedSession.teams ?? savedSession.forehead;
+      if (timed) setTurnChoice(turnChoiceOf(timed));
     }
   }
 
@@ -88,6 +94,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
   const restart = () => {
     setShuffleEnabled(session?.shuffleEnabled ?? false);
     setTeamsEnabled(Boolean(session?.teams));
+    setForeheadEnabled(Boolean(session?.forehead));
     handleRestart();
   };
 
@@ -145,16 +152,17 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
         onShuffleChange={setShuffleEnabled}
         teamsEnabled={teamsEnabled}
         onTeamsChange={setTeamsEnabled}
+        foreheadEnabled={foreheadEnabled}
+        onForeheadChange={setForeheadEnabled}
         turnChoice={turnChoice}
         onTurnChoiceChange={setTurnChoice}
-        onStart={() =>
-          startGame(
-            shuffleEnabled,
-            teamsEnabled && supportsTeams(deck.gameType)
-              ? { turnSeconds: turnSecondsFor(deck.gameType, turnChoice) }
-              : undefined,
-          )
-        }
+        onStart={() => {
+          const turn = { turnSeconds: turnSecondsFor(deck.gameType, turnChoice) };
+          startGame(shuffleEnabled, {
+            teams: teamsEnabled && supportsTeams(deck.gameType) ? turn : undefined,
+            forehead: foreheadEnabled && supportsForehead(deck.gameType) ? turn : undefined,
+          });
+        }}
         onResume={resumeGame}
         t={t}
       />
@@ -201,7 +209,7 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
       <header
         className={`pt-safe relative z-10 flex shrink-0 items-center gap-1 px-2 ${
           isTable ? "" : "card-back mb-3 pb-1"
-        }`}
+        } ${chromeHidden ? "hidden" : ""}`}
       >
         <Link
           href={`/game/${deck.gameType}`}
@@ -244,7 +252,9 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
         {showResumeCover && gameModule.resumeCover ? (
           <ResumeCover cover={gameModule.resumeCover} onContinue={dismissResumeCover} t={t} />
         ) : (
-          <TurnPauseContext.Provider value={showRestartDialog}>{playView}</TurnPauseContext.Provider>
+          <PlayChromeContext.Provider value={setChromeHidden}>
+            <TurnPauseContext.Provider value={showRestartDialog}>{playView}</TurnPauseContext.Provider>
+          </PlayChromeContext.Provider>
         )}
       </main>
 
@@ -284,6 +294,8 @@ function StartScreen({
   onShuffleChange,
   teamsEnabled,
   onTeamsChange,
+  foreheadEnabled,
+  onForeheadChange,
   turnChoice,
   onTurnChoiceChange,
   onStart,
@@ -296,6 +308,8 @@ function StartScreen({
   onShuffleChange: (enabled: boolean) => void;
   teamsEnabled: boolean;
   onTeamsChange: (enabled: boolean) => void;
+  foreheadEnabled: boolean;
+  onForeheadChange: (enabled: boolean) => void;
   turnChoice: TurnLengthChoice;
   onTurnChoiceChange: (choice: TurnLengthChoice) => void;
   onStart: () => void;
@@ -304,6 +318,8 @@ function StartScreen({
 }) {
   const game = GAMES[deck.gameType];
   const cardCount = deck.cards.length;
+  const showTurnLength =
+    (supportsTeams(deck.gameType) && teamsEnabled) || (supportsForehead(deck.gameType) && foreheadEnabled);
 
   return (
     <div data-game={deck.gameType} className="on-table feathers pt-safe flex min-h-dvh flex-col">
@@ -346,52 +362,61 @@ function StartScreen({
         </label>
 
         {supportsTeams(deck.gameType) && (
-          <>
-            <label className="flex min-h-14 items-center justify-between px-1 text-lg font-bold">
-              {t("teams.switchLabel")}
-              <Switch checked={teamsEnabled} onCheckedChange={onTeamsChange} />
+          <label className="flex min-h-14 items-center justify-between px-1 text-lg font-bold">
+            {t("teams.switchLabel")}
+            <Switch checked={teamsEnabled} onCheckedChange={onTeamsChange} />
+          </label>
+        )}
+
+        {supportsForehead(deck.gameType) && (
+          <div className="px-1">
+            <label className="flex min-h-14 items-center justify-between text-lg font-bold">
+              {t("forehead.switchLabel")}
+              <Switch checked={foreheadEnabled} onCheckedChange={onForeheadChange} />
             </label>
-            {teamsEnabled && (
-              <div className="grid gap-2 px-1">
-                <p id="turn-length-label" className="text-lg font-bold">
-                  {t("teams.turnLength")}
-                </p>
-                <div role="radiogroup" aria-labelledby="turn-length-label" className="grid grid-cols-[1.9fr_1fr_1fr_1fr] gap-2">
-                  {TURN_LENGTH_CHOICES.map((choice, index) => {
-                    const selected = choice === turnChoice;
-                    return (
-                      <button
-                        key={choice}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        tabIndex={selected ? 0 : -1}
-                        onClick={() => onTurnChoiceChange(choice)}
-                        onKeyDown={(e) => {
-                          const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-                          if (!step) return;
-                          e.preventDefault();
-                          const count = TURN_LENGTH_CHOICES.length;
-                          const next = (index + step + count) % count;
-                          onTurnChoiceChange(TURN_LENGTH_CHOICES[next]);
-                          (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
-                        }}
-                        className={`font-display flex min-h-12 items-center justify-center rounded-xl px-1 text-sm whitespace-nowrap font-extrabold transition-colors ${
-                          selected
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-foreground/12 text-foreground active:bg-foreground/20"
-                        }`}
-                      >
-                        {choice === "auto"
-                          ? t("teams.turnAuto", { seconds: turnSecondsFor(deck.gameType, "auto") })
-                          : t("teams.turnSeconds", { seconds: choice })}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </>
+            <p className="-mt-1 text-sm font-bold text-muted-foreground">{t("forehead.switchHint")}</p>
+          </div>
+        )}
+
+        {showTurnLength && (
+          <div className="grid gap-2 px-1">
+            <p id="turn-length-label" className="text-lg font-bold">
+              {t("teams.turnLength")}
+            </p>
+            <div role="radiogroup" aria-labelledby="turn-length-label" className="grid grid-cols-[1.9fr_1fr_1fr_1fr] gap-2">
+              {TURN_LENGTH_CHOICES.map((choice, index) => {
+                const selected = choice === turnChoice;
+                return (
+                  <button
+                    key={choice}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => onTurnChoiceChange(choice)}
+                    onKeyDown={(e) => {
+                      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                      if (!step) return;
+                      e.preventDefault();
+                      const count = TURN_LENGTH_CHOICES.length;
+                      const next = (index + step + count) % count;
+                      onTurnChoiceChange(TURN_LENGTH_CHOICES[next]);
+                      (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+                    }}
+                    className={`font-display flex min-h-12 items-center justify-center rounded-xl px-1 text-sm whitespace-nowrap font-extrabold transition-colors ${
+                      selected
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-foreground/12 text-foreground active:bg-foreground/20"
+                    }`}
+                  >
+                    {choice === "auto"
+                      ? t("teams.turnAuto", { seconds: turnSecondsFor(deck.gameType, "auto") })
+                      : t("teams.turnSeconds", { seconds: choice })}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         )}
 
         {hasSavedSession ? (
@@ -517,7 +542,7 @@ function CompleteScreen({
 }
 
 /** The start-screen choice that reproduces a finished game's turn length. */
-function turnChoiceOf(teams: TeamsState | undefined): TurnLengthChoice {
-  const seconds = teams?.turnSeconds;
+function turnChoiceOf(timed: TeamsState | ForeheadState | undefined): TurnLengthChoice {
+  const seconds = timed?.turnSeconds;
   return seconds === 30 || seconds === 60 || seconds === 90 ? seconds : "auto";
 }

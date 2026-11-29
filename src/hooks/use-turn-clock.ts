@@ -132,5 +132,5 @@ export function useTurnClock(seconds: number, { onExpire }: TurnClockOptions = {
     secondsLeft = 0;
   }
 
-  return { phase: turn.phase, secondsLeft, start, reset, beep };
+  return { phase: turn.phase, secondsLeft, start, reset, beep, prime };
 }

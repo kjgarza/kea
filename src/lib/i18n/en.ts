@@ -72,6 +72,27 @@ export const en = {
   "teams.wins": "{team} wins!",
   "teams.tie": "It's a tie!",
 
+  // Forehead mode: hold the phone to your forehead, tilt to score
+  "forehead.switchLabel": "Forehead mode",
+  "forehead.switchHint": "The guesser holds the phone to their forehead, screen facing out. Tilt down for got it, up to pass.",
+  "forehead.coverTitle": "Forehead mode",
+  "forehead.coverBody": "Hold the phone to your forehead, screen facing out. The group acts out the word.",
+  "forehead.motionNote": "Your phone may ask for motion access, so tilting can score cards.",
+  "forehead.countdownTitle": "Phone on your forehead",
+  "forehead.countdownHint": "Screen facing out. Hold still while Kea finds your resting angle.",
+  "forehead.fallbackNotice": "Tilt isn't available on this phone. The group taps Pass and Got it for you.",
+  "forehead.waitingTitle": "Waiting for motion access",
+  "forehead.waitingHint": "Allow motion access if your phone asks. The countdown starts right after.",
+  "forehead.pause": "Pause",
+  "forehead.resume": "Resume",
+  "forehead.paused": "Paused",
+  "forehead.summaryTitle": "How the turn went",
+  "forehead.summaryHint": "A stray tilt scored the wrong way? Tap the right outcome.",
+  "forehead.summaryEmpty": "No cards this turn.",
+  "forehead.outcome.gotIt": "Got it",
+  "forehead.outcome.pass": "Pass",
+  "forehead.done": "Done",
+
   // Language switch
   "locale.switchLabel": "Language: {language}. Switch to {other}",
   "locale.name.en": "English",

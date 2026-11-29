@@ -12,6 +12,7 @@ import { CardStage } from "../card-stage";
 import { TurnCover } from "../turn-cover";
 import { TurnTimerBar } from "../turn-timer-bar";
 import { ActionBar, ActionButton, PassButton } from "../action-bar";
+import { ForeheadPlayView } from "./forehead-play-view";
 
 export type StandardPlayViewProps = PlayViewProps<
   StandardSessionState,
@@ -21,7 +22,8 @@ export type StandardPlayViewProps = PlayViewProps<
 
 /** Charades and Just One: card plus Pass / Got it, by button or by swiping. */
 export function StandardPlayView(props: StandardPlayViewProps) {
-  // Team play runs a timed turn; without teams the stack plays as it always did.
+  // Forehead mode and team play run a timed turn; otherwise the stack plays as it always did.
+  if (props.session.forehead) return <ForeheadPlayView {...props} />;
   return props.session.teams ? <TeamStandardPlayView {...props} /> : <PlainStandardPlayView {...props} />;
 }
 

@@ -20,6 +20,11 @@ interface CardDisplayProps {
   language?: string;
   isRevealed?: boolean;
   onReveal?: () => void;
+  /**
+   * Box height over width, when the card is not the usual tall one (forehead
+   * mode turns it sideways). Charades type is sized to fit that box.
+   */
+  boxRatio?: number;
 }
 
 const FACE = "absolute inset-0 flex flex-col overflow-hidden rounded-[1.75rem] shadow-[0_10px_24px_-10px_rgb(0_0_0/0.6)]";
@@ -28,10 +33,10 @@ const FACE = "absolute inset-0 flex flex-col overflow-hidden rounded-[1.75rem] s
  * One face per game. Each is drawn from how that game is played, and the word
  * being played is always the largest thing on screen.
  */
-export function CardDisplay({ card, language, isRevealed = false, onReveal }: CardDisplayProps) {
+export function CardDisplay({ card, language, isRevealed = false, onReveal, boxRatio }: CardDisplayProps) {
   const { t } = useLocale(language);
 
-  if (isCharadesCard(card)) return <CharadesFace prompt={card.prompt} t={t} />;
+  if (isCharadesCard(card)) return <CharadesFace prompt={card.prompt} t={t} boxRatio={boxRatio} />;
   if (isTriviaCard(card)) return <TriviaFace card={card} isRevealed={isRevealed} onReveal={onReveal} t={t} />;
   if (isTabooCard(card)) return <TabooFace target={card.target} forbidden={card.forbidden} t={t} />;
   if (isJustOneCard(card)) return <JustOneFace target={card.target} t={t} />;
@@ -40,8 +45,10 @@ export function CardDisplay({ card, language, isRevealed = false, onReveal }: Ca
 }
 
 /** A stage: the prompt stands in the spotlight. "Artist - Song" prompts split in two. */
-function CharadesFace({ prompt, t }: { prompt: string; t: TranslateFn }) {
+function CharadesFace({ prompt, t, boxRatio }: { prompt: string; t: TranslateFn; boxRatio?: number }) {
   const [main, detail] = splitPrompt(prompt);
+  // The usual card is about 1.5 tall for its width and the word may fill 0.8 of the width; keep that share.
+  const fit = boxRatio === undefined ? undefined : { aspect: Math.max(0.12, boxRatio * 0.5) };
   return (
     <div
       className={`${FACE} text-[#fffdf7]`}
@@ -52,7 +59,7 @@ function CharadesFace({ prompt, t }: { prompt: string; t: TranslateFn }) {
     >
       <p className="px-6 pt-5 text-lg font-bold">{t("card.actItOut")}</p>
       <div className="mt-auto px-6 pb-7">
-        <p className="display-type" style={fitType(main)}>
+        <p className="display-type" style={fitType(main, fit)}>
           {main}
         </p>
         {detail && <p className="mt-3 text-xl leading-tight font-bold">{detail}</p>}

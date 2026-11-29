@@ -32,7 +32,7 @@ export interface UseGameStateReturn {
   showResumeCover: boolean;
 
   // Actions
-  startGame: (shuffleEnabled: boolean, teams?: StartOptions["teams"]) => void;
+  startGame: (shuffleEnabled: boolean, options?: Pick<StartOptions, "teams" | "forehead">) => void;
   resumeGame: () => void;
   /** Dismiss the re-entry cover. */
   dismissResumeCover: () => void;
@@ -88,12 +88,12 @@ export function useGameState(deckId: string): UseGameStateReturn {
   }, [hasStarted, isDeckLoading, isSessionLoading, isValidated, hasSavedSession, session, gameModule, enterSession]);
 
   const startGame = useCallback(
-    (shuffleEnabled: boolean, teams?: StartOptions["teams"]) => {
+    (shuffleEnabled: boolean, options?: Pick<StartOptions, "teams" | "forehead">) => {
       if (!deck || !gameModule) return;
       const shuffleSeed = shuffleEnabled
         ? `${Date.now()}-${Math.random()}`
         : undefined;
-      setSession(gameModule.createSession(deck, { shuffleEnabled, shuffleSeed, teams }));
+      setSession(gameModule.createSession(deck, { shuffleEnabled, shuffleSeed, ...options }));
       setShowResumeCover(false);
       setHasStarted(true);
     },

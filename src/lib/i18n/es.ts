@@ -70,6 +70,27 @@ export const es: Messages = {
   "teams.wins": "¡Gana el {team}!",
   "teams.tie": "¡Empate!",
 
+  // Forehead mode: hold the phone to your forehead, tilt to score
+  "forehead.switchLabel": "Modo frente",
+  "forehead.switchHint": "Quien adivina sostiene el teléfono en la frente, con la pantalla hacia fuera. Inclínalo hacia abajo para acertar y hacia arriba para pasar.",
+  "forehead.coverTitle": "Modo frente",
+  "forehead.coverBody": "Sostén el teléfono en la frente, con la pantalla hacia fuera. El grupo representa la palabra.",
+  "forehead.motionNote": "Tu teléfono puede pedir acceso al movimiento para que la inclinación puntúe las cartas.",
+  "forehead.countdownTitle": "Teléfono en la frente",
+  "forehead.countdownHint": "Pantalla hacia fuera. Quédate quieto mientras Kea busca tu ángulo de reposo.",
+  "forehead.fallbackNotice": "La inclinación no está disponible en este teléfono. El grupo toca Pasar y Acertada por ti.",
+  "forehead.waitingTitle": "Esperando acceso al movimiento",
+  "forehead.waitingHint": "Permite el acceso al movimiento si tu teléfono lo pide. La cuenta atrás empieza justo después.",
+  "forehead.pause": "Pausa",
+  "forehead.resume": "Seguir",
+  "forehead.paused": "En pausa",
+  "forehead.summaryTitle": "Cómo fue el turno",
+  "forehead.summaryHint": "¿Una inclinación sin querer puntuó mal? Toca el resultado correcto.",
+  "forehead.summaryEmpty": "Ninguna carta en este turno.",
+  "forehead.outcome.gotIt": "Acertada",
+  "forehead.outcome.pass": "Pasar",
+  "forehead.done": "Hecho",
+
   // Language switch
   "locale.switchLabel": "Idioma: {language}. Cambiar a {other}",
   "locale.name.en": "English",

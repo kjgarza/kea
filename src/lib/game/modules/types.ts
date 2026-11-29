@@ -12,6 +12,8 @@ export interface StartOptions {
   shuffleSeed?: string;
   /** Play as two teams with this turn length (games with `turnSeconds` only). */
   teams?: { turnSeconds: number };
+  /** Play forehead mode with this turn length (games with `foreheadMode` only). */
+  forehead?: { turnSeconds: number };
 }
 
 /** Progress counts. For multi-round games these are per round. */
