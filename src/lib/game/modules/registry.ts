@@ -33,6 +33,11 @@ export const GAME_MODULES: Record<GameType, AnyGameModule> = {
     type: "justone",
     PlayView: StandardPlayView,
     surface: "table",
+    resumeCover: {
+      title: "justone.cover.title",
+      body: "justone.cover.body",
+      action: "justone.cover.show",
+    },
   }),
   monikers: monikersModule,
   situation: situationModule,

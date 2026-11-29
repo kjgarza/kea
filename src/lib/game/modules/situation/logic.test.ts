@@ -19,6 +19,7 @@ import {
   type SituationAction,
 } from "./logic";
 import { restartSession } from "../../engine";
+import { situationModule } from "./index";
 
 function card(cardId: string, extra: Partial<SituationCard> = {}): SituationCard {
   return {
@@ -220,6 +221,23 @@ describe("situation session", () => {
     expect(restarted.mode).toBe("solo");
     expect(restarted.puzzle).toBeNull();
     expect(restarted.currentCardId).toBe("a");
+  });
+
+  test("re-entry hides the solution again but keeps the progress", () => {
+    const revealed = run(
+      fresh(),
+      { type: "pick", cardId: "a", at: T0 },
+      { type: "revealSolution" },
+      { type: "toggleFact", factId: "f1" }
+    );
+    expect(revealed.puzzle?.solutionRevealed).toBe(true);
+    const resumed = situationModule.onResume!(revealed);
+    expect(resumed.puzzle?.solutionRevealed).toBe(false);
+    expect(resumed.puzzle?.factsRevealed).toEqual(["f1"]);
+
+    // A finished puzzle keeps its solution (the end screen shows it).
+    const ended = run(revealed, { type: "end", outcome: "gave_up", at: T1 });
+    expect(situationModule.onResume!(ended)).toBe(ended);
   });
 
   test("plays through the whole deck and completes", () => {

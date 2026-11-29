@@ -47,8 +47,10 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
     isNotFound,
     isComplete,
     hasSavedSession,
+    showResumeCover,
     startGame,
     resumeGame,
+    dismissResumeCover,
     dispatch,
     handleRestart,
   } = useGameState(deckId);
@@ -194,7 +196,13 @@ export function PlayScreen({ deckId }: PlayScreenProps) {
       </header>
 
       {/* Game body */}
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col">{playView}</main>
+      <main className="relative z-10 flex min-h-0 flex-1 flex-col">
+        {showResumeCover && gameModule.resumeCover ? (
+          <ResumeCover cover={gameModule.resumeCover} onContinue={dismissResumeCover} t={t} />
+        ) : (
+          playView
+        )}
+      </main>
 
       {/* Restart Confirmation Dialog */}
       <Dialog open={showRestartDialog} onOpenChange={setShowRestartDialog}>
@@ -299,6 +307,31 @@ function StartScreen({
             {t("play.start.start")}
           </ActionButton>
         )}
+      </div>
+    </div>
+  );
+}
+
+// Re-entry cover: hides the card's secret until the right people are looking.
+function ResumeCover({
+  cover,
+  onContinue,
+  t,
+}: {
+  cover: NonNullable<AnyGameModule["resumeCover"]>;
+  onContinue: () => void;
+  t: TranslateFn;
+}) {
+  return (
+    <div data-testid="resume-cover" className="flex flex-1 flex-col justify-between px-5 pt-10">
+      <div>
+        <h1 className="display-type text-[3rem] [--type-width:84%]">{t(cover.title)}</h1>
+        <p className="mt-4 text-xl font-bold">{t(cover.body)}</p>
+      </div>
+      <div className="pb-safe-3 pt-4">
+        <ActionButton variant="primary" className="w-full" onClick={onContinue}>
+          {t(cover.action)}
+        </ActionButton>
       </div>
     </div>
   );

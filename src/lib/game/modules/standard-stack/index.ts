@@ -31,6 +31,7 @@ interface StandardStackConfig {
   type: StandardGameType;
   PlayView: ComponentType<PlayViewProps<StandardSessionState, Card, StandardAction>>;
   surface: StandardStackModule["surface"];
+  resumeCover?: StandardStackModule["resumeCover"];
 }
 
 /**
@@ -41,6 +42,7 @@ export function createStandardStackModule({
   type,
   PlayView,
   surface,
+  resumeCover,
 }: StandardStackConfig): StandardStackModule {
   const passBehavior = GAMES[type as GameType].passBehavior;
   return defineGameModule<StandardSessionState, Card, StandardAction>({
@@ -52,5 +54,6 @@ export function createStandardStackModule({
     cardIds: standardCardIds,
     PlayView,
     surface,
+    resumeCover,
   });
 }

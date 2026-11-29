@@ -166,6 +166,10 @@ test.describe('situation human keeper (375px)', () => {
 
     await page.reload();
 
+    // Re-entry hides the solution again; the keeper confirms to see it.
+    await expect(page.getByTestId('situation-solution')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Keeper: show solution' }).click();
+    await page.getByRole('button', { name: "I'm the keeper, show it" }).click();
     await expect(page.getByTestId('situation-solution')).toContainText(SOLUTION_1);
     await expect(page.getByTestId('situation-question-count')).toHaveText('1');
     await expect(

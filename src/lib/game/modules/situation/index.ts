@@ -34,6 +34,11 @@ export const situationModule = defineGameModule<
     }),
     mode: getMode(session),
   }),
+  // Re-entry hides the solution again; the keeper confirms the reveal anew.
+  onResume: (session) =>
+    session.puzzle && session.puzzle.outcome === null && session.puzzle.solutionRevealed
+      ? { ...session, puzzle: { ...session.puzzle, solutionRevealed: false } }
+      : session,
   reduce: reduceSituation,
   isComplete: isSituationComplete,
   progress: situationProgress,

@@ -75,6 +75,9 @@ export function useSession(
           setSessionState(savedSession);
           setValidationError(null);
         } else {
+          // Stale save: drop it so the start screen has no dead Resume button.
+          clearSession(deckId);
+          setHasSavedSession(false);
           setSessionState(null);
           setValidationError(validation);
         }
@@ -95,6 +98,8 @@ export function useSession(
     if (deck && session && !validationError) {
       const validation = validateSessionAgainstDeck(session, deck);
       if (!validation.isValid) {
+        clearSession(deck.deckId);
+        setHasSavedSession(false);
         setValidationError(validation);
         setSessionState(null);
       }
@@ -132,9 +137,10 @@ export function useSession(
         setValidationError(null);
         setHasSavedSession(true);
       } else {
+        clearSession(deckId);
         setSessionState(null);
         setValidationError(validation);
-        setHasSavedSession(true);
+        setHasSavedSession(false);
       }
     } else if (savedSession) {
       setSessionState(savedSession);

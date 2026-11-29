@@ -28,6 +28,8 @@ async function finishFirstPuzzle(page: Page) {
 async function restartDeck(page: Page) {
   await page.getByRole('button', { name: 'Restart', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Restart' }).click();
+  // Restart lands on the start screen.
+  await page.getByRole('button', { name: /start game/i }).click();
   await expect(page.getByTestId('situation-picker')).toBeVisible();
 }
 
