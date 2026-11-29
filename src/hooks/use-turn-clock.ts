@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { allowAction } from "@/lib/ui/tap-guard";
 
 /** Short sine beep; silently ignored where Web Audio is unavailable. */
-export function useBeep() {
+function useBeep() {
   const audioContextRef = useRef<AudioContext | null>(null);
 
   const getContext = useCallback(() => {
@@ -50,8 +50,6 @@ export function useBeep() {
  * time on return. Local state only: a reload comes back idle.
  */
 type Turn = { phase: "idle" } | { phase: "running"; endsAt: number } | { phase: "over" };
-
-export type TurnPhase = Turn["phase"];
 
 interface TurnClockOptions {
   /** Runs once when the clock reaches zero. */
@@ -112,5 +110,5 @@ export function useTurnClock(seconds: number, { onExpire }: TurnClockOptions = {
     secondsLeft = 0;
   }
 
-  return { phase: turn.phase, secondsLeft, start, reset, beep, prime };
+  return { phase: turn.phase, secondsLeft, start, reset, beep };
 }

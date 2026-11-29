@@ -89,8 +89,9 @@ function FlyingCard({
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const outcome = swipeOutcome(info.offset.x, info.velocity.x);
-    const action = outcome === 1 ? onSwipeRight : outcome === -1 ? onSwipeLeft : undefined;
-    if (outcome && action && allowAction()) fly(outcome, action)();
+    if (outcome === null) return;
+    const action = outcome === 1 ? onSwipeRight : onSwipeLeft;
+    if (action && allowAction()) fly(outcome, action)();
   };
 
   return (

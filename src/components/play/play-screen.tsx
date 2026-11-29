@@ -438,6 +438,11 @@ function CompleteScreen({
   const reduceMotion = useReducedMotion();
   const winner = teams ? winningTeam(teams.scores) : null;
 
+  let title = t(gameModule.completeTitle ?? "play.complete.deckTitle");
+  if (teams) {
+    title = winner === null ? t("teams.tie") : t("teams.wins", { team: t(`teams.name.${winner}`) });
+  }
+
   return (
     <div data-game={deck.gameType} className="on-table feathers pt-safe flex min-h-dvh flex-col overflow-hidden">
       {/* The played cards, fanned out across the table. */}
@@ -455,11 +460,7 @@ function CompleteScreen({
 
       <div className={`flex-1 px-6 ${teams ? "pt-4" : "pt-8"}`}>
         <h1 className={`display-type [--type-width:84%] ${teams ? "text-5xl" : "text-[3.75rem]"}`}>
-          {teams
-            ? winner === null
-              ? t("teams.tie")
-              : t("teams.wins", { team: t(`teams.name.${winner}`) })
-            : t(gameModule.completeTitle ?? "play.complete.deckTitle")}
+          {title}
         </h1>
         <p className={`text-xl font-bold text-muted-foreground ${teams ? "mt-2" : "mt-4"}`}>{deck.name}</p>
         {teams && (
