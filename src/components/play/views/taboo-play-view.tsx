@@ -131,7 +131,8 @@ export function TabooPlayView({ deck, session, currentCard, dispatch }: Standard
           </ActionButton>
           <div
             role="status"
-            className="font-display flex h-16 items-center justify-center rounded-2xl bg-game-deep text-xl font-extrabold text-paper"
+            // Plain text, not a filled block: it sits where Got it was and must not look tappable.
+            className="font-display flex h-16 items-center justify-center text-2xl font-extrabold text-paper"
           >
             {t("actions.timesUp")}
           </div>
