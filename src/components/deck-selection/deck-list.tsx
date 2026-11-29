@@ -55,34 +55,20 @@ export function DeckList({ gameType }: DeckListProps) {
     return <p className="px-5 py-8 text-lg font-bold">{t("decks.loadError")}</p>;
   }
 
-  if (decks.length === 0) {
+  // Only decks in the language being used; the EN/ES switch in the header changes it.
+  const visible = decks.filter((deck) => localeFromLanguage(deck.language) === locale);
+
+  if (visible.length === 0) {
     return <p className="px-5 py-8 text-lg text-muted-foreground">{t("decks.empty")}</p>;
   }
-
-  // Decks in the language being used come first; the rest follow under a label.
-  const here = decks.filter((deck) => localeFromLanguage(deck.language) === locale);
-  const elsewhere = decks.filter((deck) => localeFromLanguage(deck.language) !== locale);
-  const otherLanguage = locale === "en" ? "es" : "en";
 
   return (
     <div className="pb-safe-5 pt-1">
       <div className="divide-y divide-border">
-        {here.map((deck) => (
+        {visible.map((deck) => (
           <DeckCard key={deck.deckId} deck={deck} />
         ))}
       </div>
-      {elsewhere.length > 0 && (
-        <>
-          <h3 className="px-5 pt-6 pb-1 text-lg font-bold text-muted-foreground">
-            {t("decks.otherLanguage", { language: t(`locale.name.${otherLanguage}`) })}
-          </h3>
-          <div className="divide-y divide-border">
-            {elsewhere.map((deck) => (
-              <DeckCard key={deck.deckId} deck={deck} />
-            ))}
-          </div>
-        </>
-      )}
     </div>
   );
 }
