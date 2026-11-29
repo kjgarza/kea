@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pace } from './fixtures/pace';
 
 /**
  * Seed case (#36): "The Halden Chronometer" (saltmarsh-bay-en-case) and its
@@ -33,6 +34,7 @@ test.describe('seed case (375px)', () => {
 
   test('the English seed case is solvable by playing it: all evidence opens and the answers score in full', async ({ page }) => {
     await page.goto('/play/saltmarsh-bay-en-case');
+    await pace(page);
     await page.getByRole('button', { name: /start game/i }).click();
 
     const cover = page.getByTestId('case-cover');
@@ -40,6 +42,7 @@ test.describe('seed case (375px)', () => {
     await expect(cover.getByTestId('case-contents')).toContainText(
       `${EVIDENCE_COUNT} evidence items · 5 questions`
     );
+    await pace(page);
     await page.getByRole('button', { name: 'Open the case file' }).click();
     await expect(page.getByTestId('case-briefing')).toContainText('Halden chronometer');
 
@@ -76,12 +79,14 @@ test.describe('seed case (375px)', () => {
     await form.getByTestId('case-answer-badge').fill('VOL-07');
     await form.getByTestId('case-answer-exit').fill('Through the loading dock');
     await form.getByTestId('case-answer-where').fill('Kessler Fine Instruments');
+    await pace(page);
     await form.getByRole('button', { name: 'Submit the accusation' }).click();
 
     const review = page.getByTestId('case-review');
     for (const id of ['who', 'when', 'badge', 'exit', 'where']) {
       await expect(review.getByTestId(`case-review-item-${id}`)).toHaveAttribute('data-match', 'variant');
     }
+    await pace(page);
     await page.getByRole('button', { name: 'Reveal the walkthrough' }).click();
 
     const closed = page.getByTestId('case-closed');
@@ -93,12 +98,14 @@ test.describe('seed case (375px)', () => {
   test('the Spanish seed case loads with Spanish chrome and Spanish assets', async ({ page }) => {
     await page.goto('/play/saltmarsh-bay-es-case');
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await pace(page);
     await page.getByRole('button', { name: /^empezar partida$/i }).click();
 
     const cover = page.getByTestId('case-cover');
     await expect(cover.getByTestId('case-card')).toContainText('El cronómetro Halden');
     await expect(cover.getByTestId('case-contents')).toContainText(`${EVIDENCE_COUNT} pruebas · 5 preguntas`);
     await expect(cover.getByTestId('case-content-warnings')).toContainText('robo');
+    await pace(page);
     await page.getByRole('button', { name: 'Abrir el expediente' }).click();
 
     await expect(page.getByTestId('case-briefing')).toContainText('cronómetro Halden');
@@ -119,11 +126,13 @@ test.describe('seed case (375px)', () => {
     const form = page.getByTestId('case-accusation-sheet');
     await form.getByTestId('case-answer-who').fill('la directora');
     await form.getByTestId('case-answer-where').fill('Róterdam');
+    await pace(page);
     await form.getByRole('button', { name: 'Enviar la acusación' }).click();
     const review = page.getByTestId('case-review');
     await expect(review.getByTestId('case-review-item-who')).toHaveAttribute('data-match', 'variant');
     await expect(review.getByTestId('case-review-item-where')).toHaveAttribute('data-match', 'variant');
     await expect(review.getByTestId('case-review-item-when')).toHaveAttribute('data-match', 'blank');
+    await pace(page);
     await page.getByRole('button', { name: 'Revelar la resolución' }).click();
     await expect(page.getByTestId('case-closed').getByTestId('case-score')).toHaveText('6 / 10 puntos');
   });

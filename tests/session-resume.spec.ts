@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pace } from './fixtures/pace';
 
 /**
  * Re-entry and restart behaviour: unfinished decks resume silently but never
@@ -36,8 +37,14 @@ async function open(page: Page, fixture: { deckId: string }) {
   await page.goto(`/play/${fixture.deckId}`);
 }
 
-const start = (page: Page) => page.getByRole('button', { name: /^start game$/i }).click();
-const gotIt = (page: Page) => page.getByRole('button', { name: /got it/i }).click();
+const start = async (page: Page) => {
+  await pace(page);
+  await page.getByRole('button', { name: /^start game$/i }).click();
+};
+const gotIt = async (page: Page) => {
+  await pace(page);
+  await page.getByRole('button', { name: /got it/i }).click();
+};
 const shuffleSwitch = (page: Page) => page.getByRole('switch', { name: /shuffle/i });
 const storedSession = (page: Page, deckId: string) =>
   page.evaluate((id) => JSON.parse(localStorage.getItem(`kea.session.${id}`) ?? 'null'), deckId);
@@ -88,6 +95,7 @@ test.describe('session resume (S2-S5)', () => {
     await start(page);
     await gotIt(page);
     await gotIt(page);
+    await pace(page);
     await page.getByRole('button', { name: /play again/i }).click();
     await expectStartScreen(page);
   });
@@ -133,6 +141,7 @@ test.describe('session resume (S2-S5)', () => {
     await page.goto('/play/sample-en-situation');
     await start(page);
     await page.getByTestId('situation-pick-sit-001').click();
+    await pace(page);
     await page.getByRole('button', { name: 'Keeper: show solution' }).click();
     await page.getByRole('button', { name: "I'm the keeper, show it" }).click();
     await page.getByRole('button', { name: '+1 question' }).click();
@@ -141,6 +150,7 @@ test.describe('session resume (S2-S5)', () => {
     await page.reload();
     await expect(page.getByTestId('situation-solution')).toHaveCount(0);
     expect(await page.content()).not.toContain('Her son had just qualified as a bus driver');
+    await pace(page);
     await page.getByRole('button', { name: 'Keeper: show solution' }).click();
     await page.getByRole('button', { name: "I'm the keeper, show it" }).click();
     await expect(page.getByTestId('situation-solution')).toContainText('Her son had just qualified');

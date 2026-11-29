@@ -122,6 +122,7 @@ function KeeperCribSheet({ card, puzzle, dispatch, t }: KeeperPanelProps) {
             <ActionButton
               variant="secondary"
               onClick={() => dispatch({ type: "addQuestion" })}
+              repeatable
               icon={<Plus className="h-5 w-5" />}
             >
               {t("situation.keeper.addQuestion")}

@@ -12,6 +12,7 @@ import {
 } from "@/lib/game/modules/monikers/logic";
 import { useLocale } from "@/lib/i18n";
 import { CardDisplay } from "@/components/play/card-display";
+import { guarded } from "@/lib/ui/tap-guard";
 import { useCardFlight } from "@/hooks/use-card-flight";
 import { CardStage } from "@/components/play/card-stage";
 import { ActionBar, ActionButton, PassButton } from "@/components/play/action-bar";
@@ -61,7 +62,7 @@ export function MonikersPlayView({ deck, session, currentCard, dispatch }: Props
         </ActionButton>
         <button
           type="button"
-          onClick={() => setShowEndTurnOverlay(true)}
+          onClick={guarded(() => setShowEndTurnOverlay(true))}
           aria-label={t("monikers.endTurn")}
           className="flex h-16 w-14 shrink-0 items-center justify-center rounded-2xl bg-foreground/12 transition-transform active:scale-[0.97]"
         >

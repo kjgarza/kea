@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { GameMark } from "@/components/game/game-mark";
 import { LocaleSwitch } from "@/components/i18n/locale-switch";
 import { ActionButton } from "./action-bar";
+import { allowAction } from "@/lib/ui/tap-guard";
 import { deckDepthShadow, fitType } from "@/lib/ui/fit-type";
 import { useGameState } from "@/hooks/use-game-state";
 import { useLocale, type TranslateFn } from "@/lib/i18n";
@@ -337,6 +338,11 @@ function ResumeCover({
   );
 }
 
+// A tap that lands here right after the last card is the same tap, not a choice.
+function blockRepeatedTap(e: React.MouseEvent) {
+  if (!allowAction()) e.preventDefault();
+}
+
 // Complete Screen Component
 function CompleteScreen({
   deck,
@@ -378,10 +384,10 @@ function CompleteScreen({
           {t("play.complete.playAgain")}
         </ActionButton>
         <Button variant="secondary" size="lg" asChild>
-          <Link href={`/game/${deck.gameType}`}>{t("common.chooseDifferentDeck")}</Link>
+          <Link href={`/game/${deck.gameType}`} onClick={blockRepeatedTap}>{t("common.chooseDifferentDeck")}</Link>
         </Button>
         <Button variant="ghost" asChild>
-          <Link href="/">{t("common.backToHome")}</Link>
+          <Link href="/" onClick={blockRepeatedTap}>{t("common.backToHome")}</Link>
         </Button>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { pace } from './fixtures/pace';
 
 /**
  * AI investigator and answer judge (#37) on the seed case (saltmarsh-bay-en-case),
@@ -23,7 +24,9 @@ async function seedPasscode(page: Page) {
 
 async function openCase(page: Page) {
   await page.goto(`/play/${DECK_ID}`);
+  await pace(page);
   await page.getByRole('button', { name: /start game/i }).click();
+  await pace(page);
   await page.getByRole('button', { name: 'Open the case file' }).click();
   await expect(page.getByTestId('case-board')).toBeVisible();
 }
@@ -68,6 +71,7 @@ async function accuse(page: Page, answers: Record<string, string>) {
   await page.getByTestId('case-accuse-open').click();
   const form = page.getByTestId('case-accusation-sheet');
   for (const [id, text] of Object.entries(answers)) await form.getByTestId(`case-answer-${id}`).fill(text);
+  await pace(page);
   await form.getByRole('button', { name: 'Submit the accusation' }).click();
   await expect(page.getByTestId('case-review')).toBeVisible();
 }

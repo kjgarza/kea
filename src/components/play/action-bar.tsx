@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale } from "@/lib/i18n";
+import { guarded } from "@/lib/ui/tap-guard";
 
 /**
  * Building blocks for the controls under the card. Each game's PlayView
@@ -29,6 +30,8 @@ interface ActionButtonProps {
   icon?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  /** Counters the keeper may tap quickly in a row; skips the repeated-tap guard. */
+  repeatable?: boolean;
 }
 
 const VARIANTS = {
@@ -44,11 +47,12 @@ export function ActionButton({
   icon,
   children,
   className = "",
+  repeatable = false,
 }: ActionButtonProps) {
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={onClick && !repeatable ? guarded(onClick) : onClick}
       disabled={disabled}
       className={`font-display flex h-16 min-w-0 items-center justify-center gap-2 rounded-2xl text-xl font-extrabold transition-[transform,filter,background-color] active:scale-[0.97] ${VARIANTS[variant]} ${className}`}
     >

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pace } from './fixtures/pace';
 
 /**
  * Smoke tests for every existing game through the module registry:
@@ -64,6 +65,7 @@ async function serveFixture(page: Page, fixture: { deckId: string }) {
 async function openAndStart(page: Page, fixture: { deckId: string }) {
   await serveFixture(page, fixture);
   await page.goto(`/play/${fixture.deckId}`);
+  await pace(page);
   await page.getByRole('button', { name: /^start game$/i }).click();
 }
 
@@ -72,8 +74,14 @@ function card(page: Page, text: string) {
   return page.getByText(text, { exact: true });
 }
 
-const pass = (page: Page) => page.getByRole('button', { name: /^pass$/i }).click();
-const gotIt = (page: Page) => page.getByRole('button', { name: /got it/i }).click();
+const pass = async (page: Page) => {
+  await pace(page);
+  await page.getByRole('button', { name: /^pass$/i }).click();
+};
+const gotIt = async (page: Page) => {
+  await pace(page);
+  await page.getByRole('button', { name: /got it/i }).click();
+};
 
 test.describe('game smoke tests', () => {
   test('charades: start, next, pass (recycles), finish', async ({ page }) => {
@@ -99,9 +107,11 @@ test.describe('game smoke tests', () => {
     await expect(next).toBeDisabled();
     await page.getByRole('button', { name: /reveal answer/i }).click();
     await expect(card(page, 'Answer Bravo')).toBeVisible();
+    await pace(page);
     await next.click();
     await expect(card(page, 'Question Charlie?')).toBeVisible();
     await page.getByRole('button', { name: /reveal answer/i }).click();
+    await pace(page);
     await next.click();
     await expect(page.getByRole('heading', { name: 'Deck Complete!' })).toBeVisible();
   });
@@ -109,6 +119,7 @@ test.describe('game smoke tests', () => {
   test('taboo: timer, next, pass (recycles), finish', async ({ page }) => {
     await openAndStart(page, FIXTURES.taboo);
     await expect(card(page, 'Alpha')).toBeVisible();
+    await pace(page);
     await page.getByRole('button', { name: /start timer/i }).click();
     await expect(page.getByRole('button', { name: /taboo word said/i })).toBeVisible();
     await gotIt(page);
@@ -118,9 +129,11 @@ test.describe('game smoke tests', () => {
     await expect(page.getByText('60s')).toBeVisible();
     await pass(page);
     await expect(card(page, 'Charlie')).toBeVisible();
+    await pace(page);
     await page.getByRole('button', { name: /start timer/i }).click();
     await gotIt(page);
     await expect(card(page, 'Bravo')).toBeVisible();
+    await pace(page);
     await page.getByRole('button', { name: /start timer/i }).click();
     await gotIt(page);
     await expect(page.getByRole('heading', { name: 'Deck Complete!' })).toBeVisible();
@@ -139,7 +152,11 @@ test.describe('game smoke tests', () => {
 
   test('monikers: correct, pass, end turn, three rounds, finish', async ({ page }) => {
     await openAndStart(page, FIXTURES.monikers);
-    const correct = () => page.getByRole('button', { name: /correct/i }).click();
+    await pace(page);
+    const correct = async () => {
+      await pace(page);
+      await page.getByRole('button', { name: /correct/i }).click();
+    };
 
     await expect(page.getByText('Round 1/3')).toBeVisible();
     await expect(card(page, 'Alpha')).toBeVisible();
@@ -147,9 +164,11 @@ test.describe('game smoke tests', () => {
     await expect(card(page, 'Bravo')).toBeVisible();
     await pass(page);
     await expect(card(page, 'Charlie')).toBeVisible();
+    await pace(page);
     await page.getByRole('button', { name: /end turn/i }).click();
     await expect(page.getByText('Turn Ended!')).toBeVisible();
     await expect(page.getByText('2 cards remaining')).toBeVisible();
+    await pace(page);
     await page.getByRole('button', { name: /start turn/i }).click();
     await expect(card(page, 'Charlie')).toBeVisible();
     await correct();
@@ -158,6 +177,7 @@ test.describe('game smoke tests', () => {
 
     for (const round of [2, 3]) {
       await expect(page.getByRole('heading', { name: `Round ${round - 1} Complete!` })).toBeVisible();
+      await pace(page);
       await page.getByRole('button', { name: `Start Round ${round}` }).click();
       await expect(page.getByText(`Round ${round}/3`)).toBeVisible();
       for (let i = 0; i < 3; i++) await correct();
