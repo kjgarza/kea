@@ -81,7 +81,8 @@ function TriviaFace({
   const isMCQ = isTriviaMCQCard(card);
   return (
     <div className={`${FACE} bg-game text-game-ink`}>
-      <div className="flex min-h-0 flex-1 overflow-y-auto px-6 py-5">
+      {/* touch-pan-y: a scroller defaults to touch-action auto, which would eat horizontal swipes over the text. */}
+      <div className="flex min-h-0 flex-1 touch-pan-y overflow-y-auto px-6 py-5">
         {/* my-auto, not items-center: centring would put an overflowing question out of scroll reach. */}
         <p className="display-type my-auto leading-[1.02]" style={{ ...fitType(card.question, { maxPx: 46, aspect: 0.62, measure: 80 }), "--type-width": "84%" } as React.CSSProperties}>
           {card.question}
@@ -192,7 +193,7 @@ function MonikersFace({ phrase, description }: { phrase: string; description?: s
         </p>
       </div>
       {clean && (
-        <p className="mt-4 min-h-0 flex-1 overflow-y-auto px-6 pb-6 text-lg leading-snug font-bold">
+        <p className="mt-4 min-h-0 flex-1 touch-pan-y overflow-y-auto px-6 pb-6 text-lg leading-snug font-bold">
           {clean}
         </p>
       )}
