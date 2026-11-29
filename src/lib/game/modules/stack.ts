@@ -4,6 +4,7 @@ import type { BaseSessionState } from "@/types/session";
 import { CURRENT_SCHEMA_VERSION } from "@/types/session";
 import { shuffleArray } from "@/lib/game/shuffle";
 import type { StartOptions } from "./types";
+import { createTeams } from "./teams";
 
 /**
  * Shared helpers for modules built on Kea's card stack (every current game,
@@ -37,6 +38,7 @@ export function createBaseSession(
     passedCardIds: [],
     currentCardId: firstCard ?? null,
     isRevealed: false,
+    ...(opts.teams ? { teams: createTeams(opts.teams.turnSeconds) } : {}),
   };
 }
 

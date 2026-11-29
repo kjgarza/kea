@@ -4,6 +4,17 @@ import type { KeeperAnswer } from "../lib/ai/answers";
 // Monikers round type (3 rounds total)
 export type MonikersRound = 1 | 2 | 3;
 
+/** Team A = 0, Team B = 1. */
+export type TeamIndex = 0 | 1;
+
+/** Two-team play (Charades, Taboo, Monikers). Absent = no teams, no scores. */
+export interface TeamsState {
+  scores: [number, number];
+  /** The team whose turn it is. */
+  active: TeamIndex;
+  turnSeconds: number;
+}
+
 // Base session state shared across all games
 export interface BaseSessionState {
   schemaVersion: number;
@@ -16,6 +27,7 @@ export interface BaseSessionState {
   passedCardIds: string[];
   currentCardId: string | null;
   isRevealed: boolean; // Only meaningful for Trivia
+  teams?: TeamsState;
 }
 
 // Monikers-specific session extensions

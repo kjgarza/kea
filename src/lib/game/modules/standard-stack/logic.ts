@@ -4,6 +4,7 @@ import type { PassBehavior } from "@/types/game";
 import type { StandardSessionState } from "@/types/session";
 import { countCompletedCards, createBaseSession } from "../stack";
 import type { Progress, StartOptions } from "../types";
+import { scorePoint, switchTeam } from "../teams";
 
 /**
  * Pure logic for the "standard stack" games (Charades, Trivia, Taboo,
@@ -14,7 +15,9 @@ import type { Progress, StartOptions } from "../types";
 export type StandardAction =
   | { type: "next" }
   | { type: "pass" }
-  | { type: "reveal" };
+  | { type: "reveal" }
+  // Teams only: the turn is over; the card in hand goes back into the pile.
+  | { type: "endTurn" };
 
 export function createStandardSession(
   deck: Deck,
@@ -99,10 +102,16 @@ export function reduceStandard(
   passBehavior: PassBehavior
 ): StandardSessionState {
   switch (action.type) {
-    case "next":
-      return nextStandard(session, passBehavior);
+    case "next": {
+      // "next" is Got it: a point for the team whose turn it is.
+      const scored = session.currentCardId ? scorePoint(session) : session;
+      return nextStandard(scored, passBehavior);
+    }
     case "pass":
       return passStandard(session, passBehavior);
+    case "endTurn":
+      if (!session.teams) return session;
+      return switchTeam(passStandard(session, "recycle"));
     case "reveal":
       return session.isRevealed ? session : { ...session, isRevealed: true };
   }

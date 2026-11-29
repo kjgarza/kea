@@ -10,6 +10,8 @@ export interface StartOptions {
   shuffleEnabled: boolean;
   /** Per-session nonce; same seed = same order. Undefined = deck order / deckId seed. */
   shuffleSeed?: string;
+  /** Play as two teams with this turn length (games with `turnSeconds` only). */
+  teams?: { turnSeconds: number };
 }
 
 /** Progress counts. For multi-round games these are per round. */

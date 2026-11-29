@@ -22,6 +22,8 @@ export interface GameMetadata {
   icon: string;
   passBehavior: PassBehavior;
   hasReveal: boolean;
+  /** Set for games that can be played as two timed teams: the Auto turn length in seconds. */
+  turnSeconds?: number;
 }
 
 // All game configurations
@@ -38,6 +40,7 @@ export const GAMES: Record<GameType, GameMetadata> = {
     icon: "drama",
     passBehavior: "recycle",
     hasReveal: false,
+    turnSeconds: 90,
   },
   trivia: {
     type: "trivia",
@@ -64,6 +67,7 @@ export const GAMES: Record<GameType, GameMetadata> = {
     icon: "ban",
     passBehavior: "recycle",
     hasReveal: false,
+    turnSeconds: 60,
   },
   justone: {
     type: "justone",
@@ -90,6 +94,7 @@ export const GAMES: Record<GameType, GameMetadata> = {
     icon: "users",
     passBehavior: "recycle",
     hasReveal: false,
+    turnSeconds: 60,
   },
   situation: {
     type: "situation",
