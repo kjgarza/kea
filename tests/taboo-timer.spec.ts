@@ -199,6 +199,17 @@ test.describe('taboo turn clock', () => {
     await expect(btn(page, /start timer/i)).toBeVisible();
   });
 
+  test('TAB-22: Pass right after an alert tap still passes', async ({ page }) => {
+    await open(page);
+    await startTimer(page);
+    await page.clock.runFor(1000);
+    await btn(page, /taboo word said/i).click();
+    await page.clock.runFor(100);
+    await btn(page, /^pass$/i).click();
+    await expect(card(page, 'Bravo')).toBeVisible();
+    expect(await beeps(page)).toBe(1);
+  });
+
   test('TAB-22: rapid alert taps all beep', async ({ page }) => {
     await open(page);
     await startTimer(page);

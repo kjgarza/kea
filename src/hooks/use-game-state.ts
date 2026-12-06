@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import type { SessionState } from "@/types/session";
 import type { Deck } from "@/types/deck";
 import type { Card } from "@/types/card";
@@ -59,6 +59,8 @@ export function useGameState(deckId: string): UseGameStateReturn {
 
   const [hasStarted, setHasStarted] = useState(false);
   const [showResumeCover, setShowResumeCover] = useState(false);
+  // The game Restart cleared, so the next Start can carry choices over.
+  const restartedFromRef = useRef<SessionState | null>(null);
 
   const gameModule = useMemo(
     () => (deck ? getGameModule(deck.gameType) : null),
@@ -93,11 +95,14 @@ export function useGameState(deckId: string): UseGameStateReturn {
       const shuffleSeed = shuffleEnabled
         ? `${Date.now()}-${Math.random()}`
         : undefined;
-      setSession(gameModule.createSession(deck, { shuffleEnabled, shuffleSeed, teams }));
+      const fresh = gameModule.createSession(deck, { shuffleEnabled, shuffleSeed, teams });
+      const previous = session ?? restartedFromRef.current;
+      restartedFromRef.current = null;
+      setSession(previous && gameModule.carryOver ? gameModule.carryOver(previous, fresh) : fresh);
       setShowResumeCover(false);
       setHasStarted(true);
     },
-    [deck, gameModule, setSession]
+    [deck, gameModule, session, setSession]
   );
 
   const resumeGame = useCallback(() => {
@@ -120,10 +125,11 @@ export function useGameState(deckId: string): UseGameStateReturn {
   // Restart and Play again go back to the start screen (shuffle switch, fresh
   // seed on Start) instead of replaying the same order.
   const handleRestart = useCallback(() => {
+    restartedFromRef.current = session;
     clear();
     setShowResumeCover(false);
     setHasStarted(false);
-  }, [clear]);
+  }, [clear, session]);
 
   return {
     deck,

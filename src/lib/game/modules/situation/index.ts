@@ -4,6 +4,7 @@ import { SituationPlayView } from "@/components/situation/situation-play-view";
 import { defineGameModule } from "../types";
 import {
   createSituationSession,
+  getMode,
   isSituationComplete,
   reduceSituation,
   situationCardIds,
@@ -25,6 +26,8 @@ export const situationModule = defineGameModule<
 >({
   type: "situation",
   createSession: (deck, opts) => createSituationSession(deck, opts),
+  // A new game keeps the keeper mode (human / AI / solo) the group chose.
+  carryOver: (previous, next) => ({ ...next, mode: getMode(previous) }),
   // Re-entry hides the solution again; the keeper confirms the reveal anew.
   onResume: (session) =>
     session.puzzle && session.puzzle.outcome === null && session.puzzle.solutionRevealed
