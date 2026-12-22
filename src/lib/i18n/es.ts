@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../config/app";
 import type { Messages } from "./types";
 
 /**
@@ -249,7 +250,7 @@ export const es: Messages = {
   "history.export": "Exportar copia",
   "history.import": "Importar copia",
   "history.import.done": "Copia importada. Enigmas terminados nuevos: {count}.",
-  "history.import.invalid": "Ese archivo no es una copia de Kea.",
+  "history.import.invalid": `Ese archivo no es una copia de ${APP_NAME}.`,
   "history.group.label": "Quién juega",
   "history.group.default": "Mi grupo",
   "history.group.add": "Nuevo grupo",
@@ -274,27 +275,27 @@ export const es: Messages = {
   "history.random.none": "Ningún enigma coincide con estos filtros.",
   "history.random.pick": "Elegir uno",
   "history.reminder.title": "Haz una copia de tu historial",
-  "history.reminder.body": "Este navegador no ha prometido guardar los datos de Kea. Exporta una copia para no perder tu historial.",
+  "history.reminder.body": `Este navegador no ha prometido guardar los datos de ${APP_NAME}. Exporta una copia para no perder tu historial.`,
   "history.reminder.export": "Exportar ahora",
   "history.reminder.later": "Más tarde",
 
   // Añadir a la pantalla de inicio (#28)
-  "install.title": "Añade Kea a tu pantalla de inicio",
-  "install.body": "Los navegadores pueden borrar los datos de un sitio tras una semana sin visitarlo. Instalar Kea mantiene tu historial a salvo.",
+  "install.title": `Añade ${APP_NAME} a tu pantalla de inicio`,
+  "install.body": `Los navegadores pueden borrar los datos de un sitio tras una semana sin visitarlo. Instalar ${APP_NAME} mantiene tu historial a salvo.`,
   "install.ios": "En iPhone o iPad: toca el botón Compartir y luego «Añadir a pantalla de inicio».",
   "install.other": "Abre el menú del navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».",
-  "install.button": "Instalar Kea",
+  "install.button": `Instalar ${APP_NAME}`,
   "install.dismiss": "Descartar",
 
   // Ajustes de la app (#28; #29 añade la clave de acceso)
   "settings.open": "Ajustes",
   "settings.title": "Ajustes",
-  "settings.description": "Kea guarda todo en este teléfono.",
+  "settings.description": `${APP_NAME} guarda todo en este teléfono.`,
   "settings.storage.title": "Almacenamiento",
-  "settings.storage.granted": "El navegador guardará los datos de Kea.",
-  "settings.storage.denied": "El navegador puede borrar los datos de Kea. Exporta una copia de vez en cuando.",
-  "settings.storage.notAsked": "Aún no se ha pedido. Kea lo pide al terminar tu primer enigma.",
-  "settings.storage.unsupported": "Este navegador no puede prometer guardar los datos de Kea. Exporta una copia de vez en cuando.",
+  "settings.storage.granted": `El navegador guardará los datos de ${APP_NAME}.`,
+  "settings.storage.denied": `El navegador puede borrar los datos de ${APP_NAME}. Exporta una copia de vez en cuando.`,
+  "settings.storage.notAsked": `Aún no se ha pedido. ${APP_NAME} lo pide al terminar tu primer enigma.`,
+  "settings.storage.unsupported": `Este navegador no puede prometer guardar los datos de ${APP_NAME}. Exporta una copia de vez en cuando.`,
   "settings.storage.memoryOnly": "El almacenamiento está bloqueado: no se guarda nada al cerrar esta página.",
   "settings.backup.title": "Copia de seguridad",
   "settings.backup.body": "Lleva tu historial, grupos y partidas a otro teléfono.",
@@ -396,7 +397,7 @@ export const es: Messages = {
   "credits.by": "De {author}",
   "credits.licenseLabel": "Licencia:",
   "credits.publicDomain": "Dominio público",
-  "credits.modified": "Adaptado por Kea",
+  "credits.modified": `Adaptado por ${APP_NAME}`,
   "credits.original": "Ver original",
   "history.item.score": "Puntuación: {score}",
   "case.complete.title": "¡Todos los casos cerrados!",

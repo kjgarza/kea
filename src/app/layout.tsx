@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anybody, Lexend } from "next/font/google";
 import { InstallPromptListener } from "@/components/pwa/install-prompt-listener";
+import { APP_DESCRIPTION, APP_NAME, APP_SHORT_NAME } from "@/config/app";
 import "./globals.css";
 
 // Lexend was drawn for reading ease, which is what reading in sunlight needs.
@@ -21,28 +22,25 @@ const repoName = process.env.NEXT_PUBLIC_REPO_NAME || "kea";
 const basePath = isProd ? `/${repoName}` : "";
 
 export const metadata: Metadata = {
-  title: "Kea",
-  description:
-    "Playful party card games — Charades, Trivia, Taboo, Just One, and Monikers",
+  title: APP_NAME,
+  description: APP_DESCRIPTION,
   manifest: `${basePath}/manifest.json`,
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Kea",
+    title: APP_SHORT_NAME,
   },
   openGraph: {
-    title: "Kea",
-    description:
-      "Playful party card games — Charades, Trivia, Taboo, Just One, and Monikers",
-    siteName: "Kea",
+    title: APP_NAME,
+    description: APP_DESCRIPTION,
+    siteName: APP_NAME,
     type: "website",
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Kea",
-    description:
-      "Playful party card games — Charades, Trivia, Taboo, Just One, and Monikers",
+    title: APP_NAME,
+    description: APP_DESCRIPTION,
   },
 };
 

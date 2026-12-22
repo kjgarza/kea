@@ -1,3 +1,4 @@
+import { APP_FILE_SLUG } from "../../config/app";
 import type { KeaStore, StoredEnvelope } from "@/lib/storage";
 import { isGroupsState, mergeGroups } from "./groups";
 import { isPlayRecordList, mergeRecords } from "./records";
@@ -37,7 +38,7 @@ export function createBackup(store: KeaStore, now: Date = new Date()): KeaBackup
 }
 
 export function backupFileName(now: Date = new Date()): string {
-  return `kea-backup-${now.toISOString().slice(0, 10)}.json`;
+  return `${APP_FILE_SLUG}-backup-${now.toISOString().slice(0, 10)}.json`;
 }
 
 export type RestoreResult =

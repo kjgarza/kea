@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { APP_FILE_SLUG } from "../../config/app";
 import { createMemoryBackend, createStore, getStore, setStore } from "@/lib/storage";
 import type { SituationCard } from "@/types/card";
 import type { SituationSessionState } from "@/types/session";
@@ -275,7 +276,7 @@ describe("backup round-trip", () => {
     const backup = JSON.parse(JSON.stringify(exportBackup(new Date("2026-10-30T12:00:00Z"))));
     expect(backup.app).toBe("kea");
     expect(backup.data.passcode).toBeUndefined();
-    expect(backupFileName(new Date("2026-10-30T12:00:00Z"))).toBe("kea-backup-2026-10-30.json");
+    expect(backupFileName(new Date("2026-10-30T12:00:00Z"))).toBe(`${APP_FILE_SLUG}-backup-2026-10-30.json`);
 
     const phoneB = useMemoryStore();
     const result = importBackup(backup);

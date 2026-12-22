@@ -6,6 +6,8 @@
  * Keys are flat dotted strings grouped by screen. Placeholders use `{name}`
  * and are type-checked by `t()`.
  */
+import { APP_NAME } from "../../config/app";
+
 export const en = {
   // Shared
   "common.backToHome": "Back to home",
@@ -252,7 +254,7 @@ export const en = {
   "history.export": "Export backup",
   "history.import": "Import backup",
   "history.import.done": "Backup imported. New finished puzzles: {count}.",
-  "history.import.invalid": "That file isn't a Kea backup.",
+  "history.import.invalid": `That file isn't a ${APP_NAME} backup.`,
   "history.group.label": "Playing as",
   "history.group.default": "My group",
   "history.group.add": "New group",
@@ -277,27 +279,27 @@ export const en = {
   "history.random.none": "No puzzle matches these filters.",
   "history.random.pick": "Pick one",
   "history.reminder.title": "Back up your history",
-  "history.reminder.body": "This browser hasn't promised to keep Kea's data. Export a backup file so you don't lose your history.",
+  "history.reminder.body": `This browser hasn't promised to keep ${APP_NAME}'s data. Export a backup file so you don't lose your history.`,
   "history.reminder.export": "Export now",
   "history.reminder.later": "Later",
 
   // Add to home screen (#28)
-  "install.title": "Add Kea to your home screen",
-  "install.body": "Browsers can delete a site's data after about a week without a visit. Installing Kea keeps your history safe.",
+  "install.title": `Add ${APP_NAME} to your home screen`,
+  "install.body": `Browsers can delete a site's data after about a week without a visit. Installing ${APP_NAME} keeps your history safe.`,
   "install.ios": "On iPhone or iPad: tap the Share button, then “Add to Home Screen”.",
   "install.other": "Open your browser menu and choose “Install app” or “Add to Home screen”.",
-  "install.button": "Install Kea",
+  "install.button": `Install ${APP_NAME}`,
   "install.dismiss": "Dismiss",
 
   // App settings sheet (#28; #29 adds the passcode section)
   "settings.open": "Settings",
   "settings.title": "Settings",
-  "settings.description": "Kea keeps everything on this phone.",
+  "settings.description": `${APP_NAME} keeps everything on this phone.`,
   "settings.storage.title": "Storage",
-  "settings.storage.granted": "The browser will keep Kea's data.",
-  "settings.storage.denied": "The browser may clear Kea's data. Export a backup now and then.",
-  "settings.storage.notAsked": "Not asked yet. Kea asks after your first finished puzzle.",
-  "settings.storage.unsupported": "This browser can't promise to keep Kea's data. Export a backup now and then.",
+  "settings.storage.granted": `The browser will keep ${APP_NAME}'s data.`,
+  "settings.storage.denied": `The browser may clear ${APP_NAME}'s data. Export a backup now and then.`,
+  "settings.storage.notAsked": `Not asked yet. ${APP_NAME} asks after your first finished puzzle.`,
+  "settings.storage.unsupported": `This browser can't promise to keep ${APP_NAME}'s data. Export a backup now and then.`,
   "settings.storage.memoryOnly": "Storage is blocked: nothing is saved after you close this page.",
   "settings.backup.title": "Backup",
   "settings.backup.body": "Move your history, groups and games to another phone.",
@@ -399,7 +401,7 @@ export const en = {
   "credits.by": "By {author}",
   "credits.licenseLabel": "Licence:",
   "credits.publicDomain": "Public domain",
-  "credits.modified": "Adapted by Kea",
+  "credits.modified": `Adapted by ${APP_NAME}`,
   "credits.original": "View original",
   "history.item.score": "Score: {score}",
   "case.complete.title": "All cases closed!",

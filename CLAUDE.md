@@ -23,6 +23,10 @@ Use Bun instead of Node.js for all operations:
 - `bun run build` modifies `next-env.d.ts`; don't commit that
 - Bun auto-loads `.env` files (no dotenv needed)
 
+## Change the app name
+
+Edit `APP_NAME` in `src/config/app.ts`; titles, metadata, `/manifest.json`, headings and UI strings follow. Never hardcode the name in `src/` or `public/` (`src/config/app.test.ts` fails). The `kea.` storage prefix, base path, manifest `start_url`, URLs and package/repo names stay as they are, so saved progress and installed apps survive. Deck content and docs are not covered.
+
 ## Architecture
 
 ### Frontend (Next.js 16)

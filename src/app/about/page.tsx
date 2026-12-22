@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
+import { APP_NAME } from "@/config/app";
 
 export const metadata: Metadata = {
-  title: "About — Kea",
-  description: "Why Kea was built and how it works.",
+  title: `About — ${APP_NAME}`,
+  description: `Why ${APP_NAME} was built and how it works.`,
 };
 
 export default function AboutPage() {
@@ -25,20 +26,20 @@ export default function AboutPage() {
         <div className="prose prose-lg prose-neutral max-w-none flex-1 prose-headings:font-extrabold">
           <h2>Why I built this</h2>
           <p>
-            Kea was born out of a simple frustration: you&rsquo;re outdoors with
+            {APP_NAME} was born out of a simple frustration: you&rsquo;re outdoors with
             friends, the sun is out, the vibe is perfect — and you want to play
             a card game. But you left your cards at home, the internet is patchy,
             and nobody wants to squint at a PDF.
           </p>
           <p>
-            So I built Kea: a lightweight, offline-ready party game app that
+            So I built {APP_NAME}: a lightweight, offline-ready party game app that
             lives entirely on your phone. Open it once and it works everywhere —
             no signal required, no setup, no physical cards.
           </p>
 
           <h2>How it works</h2>
           <p>
-            Kea is a static web app. Every deck is pre-loaded as JSON and cached
+            {APP_NAME} is a static web app. Every deck is pre-loaded as JSON and cached
             by your browser, which means it keeps working even when you lose
             connection mid-game. Pick a game, pick a deck, and start playing.
             Your session is saved locally so you can pause, step away, and
