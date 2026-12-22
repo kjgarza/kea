@@ -26,7 +26,7 @@ export default function AboutPage() {
         <div className="prose prose-lg prose-neutral max-w-none flex-1 prose-headings:font-extrabold">
           <h2>Why I built this</h2>
           <p>
-            {APP_NAME} was born out of a simple frustration: you&rsquo;re outdoors with
+            {APP_NAME}{" "}was born out of a simple frustration: you&rsquo;re outdoors with
             friends, the sun is out, the vibe is perfect — and you want to play
             a card game. But you left your cards at home, the internet is patchy,
             and nobody wants to squint at a PDF.
