@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Metadata } from "next";
+import { APP_NAME } from "@/config/app";
 import { PhotoQuickAddScreen } from "@/components/authoring/photo-quick-add-screen";
 import { PUZZLE_PACK_DIR, packNameFromFileName } from "@/lib/puzzles/puzzle-pack";
 
 export const metadata: Metadata = {
-  title: "Add a puzzle — Kea",
+  title: `Add a puzzle — ${APP_NAME}`,
   description: "Turn a photographed puzzle card into a puzzle pack file.",
 };
 

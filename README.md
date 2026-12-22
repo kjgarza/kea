@@ -400,6 +400,10 @@ kea/
 3. **Game Engine:** A state machine in `src/lib/game/engine.ts` handles card transitions, scoring, and round management.
 4. **Deck Generation:** YAML configs define deck metadata and context; the LLM generates card content which is then validated and deduplicated.
 
+## Change the app name
+
+Edit `APP_NAME` in `src/config/app.ts` and rebuild. Storage keys, base path and URLs do not change, so saved progress is kept.
+
 ## Development
 
 ### Available Commands

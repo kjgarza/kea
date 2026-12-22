@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { APP_NAME } from '../src/config/app';
 import { pace } from './fixtures/pace';
 
 /**
@@ -45,7 +46,7 @@ test.describe('content credits (375px)', () => {
       'https://example.org/kea-fixture/questions/1001/the-lighthouse-that-stayed-dark'
     );
     await expect(credit.getByTestId('source-credit-license')).toHaveText('CC BY-SA 4.0');
-    await expect(credit.getByTestId('source-credit-modified')).toHaveText('Adapted by Kea');
+    await expect(credit.getByTestId('source-credit-modified')).toHaveText(`Adapted by ${APP_NAME}`);
   });
 
   test('a case adapted from a story credits it on the deck page and under the walkthrough', async ({ page }) => {
